@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { outline } from '../../src/shared/shapes'
+import { CATEGORY_COLOURS, HIGHLIGHT, NO_CATEGORY, SHAPES, TEXT_COLOURS } from '../../src/shared/styles'
+
+const inside = ([x, y]: number[], poly: [number, number][]) => {
+  let hit = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!
+    if (yi > y! !== yj > y! && x! < ((xj - xi) * (y! - yi)) / (yj - yi) + xi) hit = !hit
+  }
+  return hit
+}
+const lum = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i]!, 0)
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05) }
+
+describe.each(SHAPES)('%s outline', shape => {
+  it('encloses the text box at every size, with room to spare', () => {
+    for (let w = 40; w <= 460; w += 30) for (let h = 24; h <= 1600; h = Math.ceil(h * 1.25)) {
+      const { polygon } = outline(shape, w, h, 'b' + w)
+      for (const p of [[-6, -6], [w + 6, -6], [w + 6, h + 6], [-6, h + 6], [w / 2, -6], [w / 2, h + 6], [-6, h / 2], [w + 6, h / 2]])
+        expect(inside(p, polygon), `${w}x${h} at ${p}`).toBe(true)
+    }
+  })
+  it('does not waste much space around long text', () => {
+    const { polygon } = outline(shape, 420, 1200, 'x')
+    const ys = polygon.map(p => p[1])
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1200 * 1.25)
+  })
+  it('stays the same between renders', () => expect(outline(shape, 200, 90, 'a').d).toBe(outline(shape, 200, 90, 'a').d))
+})
+
+describe('contrast', () => {
+  const fills = [...Object.values(CATEGORY_COLOURS), NO_CATEGORY]
+  it('keeps labels readable on their own fill and on white', () => {
+    for (const c of fills) for (const bg of [c.fill, '#ffffff']) expect(contrast(c.ink, bg), c.ink).toBeGreaterThanOrEqual(4.5)
+  })
+  it('keeps coloured words readable on every fill and on a highlight', () => {
+    for (const t of Object.values(TEXT_COLOURS)) for (const bg of [...fills.map(f => f.fill), HIGHLIGHT]) expect(contrast(t, bg), `${t} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+  })
+})

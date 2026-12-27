@@ -1,0 +1,58 @@
+import { useEffect, useMemo, type ReactNode } from 'react'
+import * as m from '../../shared/model'
+import { outline } from '../../shared/shapes'
+import { ALIGNS, CATEGORY_COLOURS, CATEGORY_IDS, FONTS, NO_CATEGORY, OUTLINES, SHAPES, SIZES, STICKERS } from '../../shared/styles'
+import { useStore } from '../store'
+import { Icon } from '../ui/bits'
+import type { CanvasController, Look } from './canvas'
+
+const SHAPE_NAMES = { rounded: 'Rounded', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
+const FONT_NAMES = { plain: 'Plain', serif: 'Serif', rounded: 'Friendly', hand: 'Handwritten' }
+
+export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () => void }) {
+  const board = useStore(c.session.board)
+  const selected = useStore(c.selected)
+  const bubbles = board.bubbles.filter(b => selected.has(b.id))
+  const ids = bubbles.map(b => b.id)
+  useEffect(() => () => c.preview.set(null), [c])
+  const samples = useMemo(() => Object.fromEntries(SHAPES.map(s => [s, outline(s, 40, 14, 'sample').d])), [])
+  if (!bubbles.length) return null
+
+  const same = <T,>(read: (b: m.Bubble) => T) => { const first = read(bubbles[0]!); return bubbles.every(b => read(b) === first) ? first : undefined }
+  /** Pointing at or tabbing to an option shows it on the bubble. Choosing it saves it. */
+  const option = (key: string, name: string, on: boolean, look: Look, body: ReactNode, className = '') => (
+    <button
+      key={key} type="button" className={`choice ${className}`} aria-pressed={on} title={name} aria-label={name}
+      onPointerEnter={() => c.preview.set(look)} onPointerLeave={() => c.preview.set(null)} onFocus={() => c.preview.set(look)} onBlur={() => c.preview.set(null)}
+      onClick={() => { c.session.act(doc => { if (look.style) m.setStyle(doc, ids, look.style); if (look.category !== undefined) m.setCategory(doc, ids, look.category) }) }}
+    >{body}</button>
+  )
+  const category = same(b => b.category)
+  return (
+    <section className="panel style-panel" aria-label="Style and category" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
+      <header><h2>Style{ids.length > 1 ? ` ${ids.length} bubbles` : ''}</h2><button type="button" className="icon" aria-label="Close style panel" onClick={onClose}><Icon name="close" /></button></header>
+      <fieldset><legend>Category and colour</legend><div className="row">
+        {option('none', 'No category', category === null, { category: null }, <span className="swatch" style={{ background: NO_CATEGORY.fill, borderColor: NO_CATEGORY.ink }} />, 'named')}
+        {CATEGORY_IDS.map(id => option(id, board.categories[id], category === id, { category: id }, <><span className="swatch" style={{ background: CATEGORY_COLOURS[id].fill, borderColor: CATEGORY_COLOURS[id].ink }} /><span className="caption">{board.categories[id]}</span></>, 'named'))}
+      </div></fieldset>
+      <fieldset><legend>Shape</legend><div className="row">
+        {SHAPES.map(s => option(s, SHAPE_NAMES[s], same(b => b.style.shape) === s, { style: { shape: s } }, <svg viewBox="-32 -28 104 76" className="sample" aria-hidden="true"><path d={samples[s]} /></svg>))}
+      </div></fieldset>
+      <fieldset><legend>Outline</legend><div className="row">
+        {OUTLINES.map(o => option(o, o[0]!.toUpperCase() + o.slice(1), same(b => b.style.outline) === o, { style: { outline: o } }, <span className={`line-sample ${o}`} />))}
+      </div></fieldset>
+      <fieldset><legend>Heading font</legend><div className="row">
+        {FONTS.map(f => option(f, FONT_NAMES[f], same(b => b.style.font) === f, { style: { font: f } }, <span data-font={f}>{FONT_NAMES[f]}</span>, 'text-choice'))}
+      </div></fieldset>
+      <fieldset><legend>Text size and position</legend><div className="row">
+        {SIZES.map(s => option(s, `${s[0]!.toUpperCase()}${s.slice(1)} text`, same(b => b.style.size) === s, { style: { size: s } }, s[0]!.toUpperCase() + s.slice(1), 'text-choice'))}
+        {ALIGNS.map(a => option(a, a === 'left' ? 'Align left' : 'Centre', same(b => b.style.align) === a, { style: { align: a } }, a === 'left' ? 'Left' : 'Centre', 'text-choice'))}
+      </div></fieldset>
+      <fieldset><legend>Sticker</legend><div className="row">
+        {option('no', 'No sticker', same(b => b.style.sticker) === '', { style: { sticker: '' } }, 'None', 'text-choice')}
+        {STICKERS.map(s => option(s, `Sticker ${s}`, same(b => b.style.sticker) === s, { style: { sticker: s } }, s, 'emoji'))}
+      </div></fieldset>
+      <footer><button type="button" onClick={() => c.session.act(doc => m.resetStyle(doc, ids))}>Reset style</button></footer>
+    </section>
+  )
+}
