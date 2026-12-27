@@ -16,7 +16,7 @@
 | Suite | Result |
 | --- | --- |
 | Lint and type checks | Clean |
-| Unit and integration | 54 of 54 passed |
+| Unit and integration | 56 of 56 passed |
 | Browser cases | 21 of 21 passed in each of the three browsers, counting the speed case, which runs alone |
 | Known vulnerabilities in dependencies (npm audit) | 0 |
 
@@ -45,10 +45,18 @@ WebKitGTK is close to the 100 ms limit used in this test, and went over it when 
 - The Serif heading font showed the computer's own serif font.
 - A plain line followed by an unindented list was pasted as separate bubbles.
 
+## Repairs after the first run on Windows
+
+- The build failed on Windows because `Canvas.tsx` and `canvas.ts` differed only in capitals. The first is now `CanvasView.tsx`, and a test refuses such pairs.
+- On localhost the app answered other devices on the same network. It now answers only its own computer. A request to the test computer's network address was refused.
+- A web address such as `localhost.example.com` was accepted as localhost, which would have allowed running without email. It is now refused.
+
+Unit, integration and browser suites were run again on Linux afterwards, and passed. The speed case was not repeated. The app has been started on one Windows computer, with the same rename made by hand. The integration and browser tests have not run there.
+
 ## Not tested
 
 - Safari and Edge themselves. WebKitGTK shares Safari's engine but is not Safari
-- macOS, Windows, trackpads, touch and high-density screens
+- macOS, the full script on Windows, trackpads, touch and high-density screens
 - Screen readers, and people using the app
 - Pasting directly from Word, Google Docs and Outlook. Only sample HTML was used
 - Real email delivery, and running on a hosting service

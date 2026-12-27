@@ -26,6 +26,7 @@ No email is sent in this mode. If you ask for a password reset, the message is s
 | `DATABASE_URL` | Required. The PostgreSQL connection |
 | `AUTH_SECRET` | Required. At least 32 random characters. Changing it signs everyone out |
 | `BASE_URL`, `PORT` | The address people open, and the port to listen on. Requests from any other address are refused |
+| `HOST` | The network address to listen on. By default, only this computer when `BASE_URL` is on localhost, otherwise every address |
 | `SMTP_URL`, `MAIL_FROM` | Account email. Required unless `BASE_URL` is on localhost |
 | `OUTBOX_DIR` | Where emails are saved when there is no `SMTP_URL`. Default `.data/outbox` |
 | `TRUST_PROXY` | Set to `yes` only behind a reverse proxy that adds the visitor's address to `X-Forwarded-For` |

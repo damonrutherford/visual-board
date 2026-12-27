@@ -42,7 +42,7 @@ export async function startServer(config: Config, { dist, http }: { dist?: strin
   const cleanUp = () => pool.query('delete from boards where deleted_at < now() - make_interval(days => $1)', [RECOVERY_DAYS]).catch(error => console.error('Clean-up failed:', error.code ?? error.name))
   void cleanUp()
   const timer = setInterval(cleanUp, DAY)
-  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, resolve) })
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen({ port: config.port, host: config.host }, resolve) })
 
   return {
     port: (server.address() as AddressInfo).port, live, pool, auth,
