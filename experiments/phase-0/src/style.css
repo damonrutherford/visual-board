@@ -1,0 +1,13 @@
+@font-face{font-family:Hand;src:url(/fonts/PatrickHand.ttf)}
+@font-face{font-family:Body;src:url(/fonts/SourceSans3.ttf);font-weight:200 900}
+body{margin:0;height:100vh;overflow:hidden;background:#f7f1e3;color:#2a2622;font:16px/1.45 Body,sans-serif;--ring:#3f3a34;--fill:#fffaf0;--head:Hand}
+body[data-style=whiteboard]{background:#fff;--ring:#2563a8;--fill:#f7fafd;--head:Body}
+body[data-style=sketchbook]{background:#efe4cb;--ring:#5a3a22;--fill:#fdf6e4}
+#world{position:absolute;transform-origin:0 0}
+.bubble{position:absolute;left:0;top:0}
+.bubble svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.bubble path{fill:var(--fill);stroke:var(--ring);stroke-width:2}
+.bubble path+path{fill:none;stroke-width:1.2;opacity:.6}
+.item{position:absolute;left:0;top:0;width:max-content;max-width:300px}
+.item p{margin:0;overflow-wrap:anywhere}.item .ProseMirror{outline:none;min-width:1ch;padding:1px 0}
+.item.head{font:24px/1.3 var(--head),sans-serif}

@@ -1,0 +1,34 @@
+[
+  {
+    "storage": "One text per item, move changes its place",
+    "movers": 1,
+    "runs": 2000,
+    "runsWithLostText": 0,
+    "runsWithDuplicates": 0,
+    "runsWhereBrowsersDisagree": 0
+  },
+  {
+    "storage": "One text per item, move changes its place",
+    "movers": 2,
+    "runs": 2000,
+    "runsWithLostText": 0,
+    "runsWithDuplicates": 0,
+    "runsWhereBrowsersDisagree": 0
+  },
+  {
+    "storage": "One text per bubble, move cuts and pastes",
+    "movers": 1,
+    "runs": 2000,
+    "runsWithLostText": 2000,
+    "runsWithDuplicates": 0,
+    "runsWhereBrowsersDisagree": 0
+  },
+  {
+    "storage": "One text per bubble, move cuts and pastes",
+    "movers": 2,
+    "runs": 2000,
+    "runsWithLostText": 2000,
+    "runsWithDuplicates": 2000,
+    "runsWhereBrowsersDisagree": 0
+  }
+]

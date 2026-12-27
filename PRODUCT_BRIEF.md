@@ -1,6 +1,6 @@
 # Visual Board | Product and development brief
 
-Edition 1 · 27 December 2026 · Working title · Desktop and laptop web application
+Edition 2 · 27 December 2026 · Working title · Desktop and laptop web application
 
 ## 1. Product outcome
 
@@ -9,6 +9,8 @@ Act as a product designer and senior full-stack engineer. Build a shared sketchb
 The primary usability test is a short team meeting. One person captures an idea, another adds notes at the same time, and either can turn a line into an assigned task. The assignee finds it in My Tasks, completes it and returns to the original bubble. No copying between tools or mandatory project set-up.
 
 The chosen features below define the first release. Phase boundaries, technical choices, thresholds and defaults are recommendations to validate. Follow CLAUDE.md for approval and reporting.
+
+The first release arrives as two betas. Beta 1 covers the team meeting from idea to completed task. Beta 2 adds advanced layout, image import, attachments, templates and exports. Section 11 has the order. Approved changes since edition 1 are listed in docs/decisions.md.
 
 ## 2. Workspace and visual language
 
@@ -29,20 +31,20 @@ Give each board eight accessible category colours with editable names in a share
 
 ## 4. Information and progress
 
-A board contains independent bubbles on one canvas. No bubble contains another bubble. A bubble has a heading and may contain body items directly, sections with items, or both. Metadata attaches to a heading, section or item. Avoid mandatory intermediate levels.
+A board contains independent bubbles on one canvas. No bubble contains another bubble. A bubble has a heading and may contain body items directly, sections with items, or both. Metadata attaches to a heading, section or item. Avoid mandatory intermediate levels. The maximum depth is heading, optional section, item, then one level of sub-item.
 
 | Type | Behaviour |
 | --- | --- |
 | Note | Default free text. No completion indicator. |
 | Task | Owner, date, state and priority are available inline. One click to complete or reopen. |
 | Question | Open or answered. Retain the answer, author and date. Allow a responsible member and due date. |
-| Decision | Preserve the agreed wording, author, date and optional reasoning. Link follow-up tasks. |
+| Decision | Preserve the agreed wording, author, date and optional reasoning. Save the wording when it is marked agreed; later edits create a new version. Link follow-up tasks. |
 
-Make conversion available in place. Preserve content and history. Preview loss of incompatible properties. Use @ to choose a board member and show initials or avatar. Suggested defaults are one accountable owner, priorities none/low/medium/high/urgent and task states to do/in progress/blocked/completed.
+Make conversion available in place. Preserve content and history. Preview loss of incompatible properties. Use @ to choose a board member and show initials or avatar. Only the owner and editors can be assigned tasks. When someone leaves a board, their open tasks become unassigned and their name stays in the history. Suggested defaults are one accountable owner, priorities none/low/medium/high/urgent and task states to do/in progress/blocked/completed.
 
-Count completed actionable leaves divided by all actionable leaves. A task with actionable descendants displays derived progress and contributes no extra unit. Count a standalone heading task once. Do not count questions, notes, decisions or linked references. Recalculate on move, conversion and reopening. Omit the progress stroke when there are no tasks. Show a count such as 3/5 alongside the arc. Keep totals stable under personal filters.
+Count completed actionable leaves divided by all actionable leaves. A task with actionable descendants displays derived progress and contributes no extra unit. A parent completes when its children do, and ticking it offers to complete the remaining children. Count a standalone heading task once. Do not count questions, notes, decisions or linked references. Recalculate on move, conversion and reopening. Omit the progress stroke when there are no tasks. Show a count such as 3/5 alongside the arc. Keep totals stable under personal filters.
 
-Use an editable board time zone. Default to amber within three calendar days, orange today and red overdue after local day-end. Show an icon and label on incomplete dated items. Surface the most urgent warning and counts even on collapsed bubbles. Selecting it reveals the affected items. Silence warnings on completion and recompute on reopening. Test midnight, daylight saving and date changes.
+Use an editable board time zone. Each task follows its own board's time zone, shown in My Tasks where it differs from the reader's. Default to amber within three calendar days, orange today and red overdue after local day-end. Show an icon and label on incomplete dated items. Surface the most urgent warning and counts even on collapsed bubbles. Selecting it reveals the affected items. Silence warnings on completion and recompute on reopening. Test midnight, daylight saving and date changes.
 
 Mute and strike through completed tasks, collapse completed sections, offer Hide completed and allow reopening. Keep a discoverable way to reveal hidden work.
 
@@ -52,7 +54,7 @@ Measure wrapped content at a readable size. Draw an organic ring that grows from
 
 When a bubble becomes unwieldy, fold completed sections first, then resolved questions, then long background notes. Show hidden counts and expand controls. Preserve active edits, pinned-open sections and urgent information. Offer Split and Expand all. Give the user control over automatic collapse. At distant zoom show titles, progress and urgency, then reveal sections and details as space permits.
 
-Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Use shared canonical dimensions for layout and a local overlay for temporary expansion.
+Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in one standard font. Personal fonts change only the local drawing. Use a local overlay for temporary expansion.
 
 Multi-select and move bubbles together, preserving offsets. Offer group and ungroup for repeated moves. Treat groups as movement aids only. No named areas, coloured containers or nested boards. If a group contains pinned members, explain the constraint before moving.
 
@@ -64,15 +66,15 @@ Preview splitting by section, extracting selected items, dragging a section out 
 
 ## 6. Image to editable board
 
-Treat this as a core first-release workflow. A person photographing a whiteboard should be able to continue the session on the canvas.
+Treat this as a core first-release workflow, delivered in Beta 2. A person photographing a whiteboard should be able to continue the session on the canvas.
 
 1. Accept image upload, drag-and-drop and clipboard paste. Start with PNG, JPEG and WebP. Offer crop, rotate and contrast correction. Let the user attach the original separately.
-2. Extract text and region positions using optical character recognition (OCR). Prefer local processing where practical. Explain any external processing, retention and cost before transfer. Keep a manual transcription path. Treat recognised text as inert content.
+2. Extract text and region positions using optical character recognition (OCR). Prefer local processing where practical. External recognition is allowed only after the person agrees on each import. Explain the processing, retention and cost before transfer. Keep a manual transcription path. Treat recognised text as inert content.
 3. Show the image alongside editable regions and an outline. Suggest headings using spacing, alignment, indentation, list markers and text size. Flag uncertain text and grouping. Allow manual selection of image regions, correction, reordering, splitting, merging and changing levels. Never invent missing words.
 4. Offer plain text, one bubble with sections, several bubbles, or insertion into an existing bubble. Offer approximate source positions or a tidy arrangement. Let users map checkboxes to tasks and review suggested dates, arrows and people. Never assign, notify or create deadlines from unconfirmed guesses.
 5. Preview totals and destination. Cancel leaves the board untouched. Confirm creates the reviewed content once, with one undo action. Discard temporary originals after review unless the user chooses retention. Handle failed recognition, cancellation and retry without duplicates.
 
-**Acceptance example.** A photo contains two headings, Website and Outreach. Under Website is a Design subheading with an unchecked Review homepage item. Under Outreach is a handwritten question, Which clinics first? The reviewer corrects the spelling, confirms two bubbles, marks the checkbox as a task and identifies the question. The board contains two bubbles, one section, one open task and one question. Undo removes only this import. Test clear print, handwriting, skew, glare, crossed-out text and multi-column layouts separately. Report text errors, grouping errors, correction time and whether manual entry was faster. Do not promise reliable handwriting recognition before testing.
+**Acceptance example.** A photo contains two headings, Website and Outreach. Under Website is a Design subheading with an unchecked Review homepage item. Under Outreach is a handwritten question, Which clinics first? The reviewer corrects the spelling, confirms two bubbles, marks the checkbox as a task and identifies the question. The board contains two bubbles, one section, one open task and one question. Undo removes only this import and keeps, with a message, any item someone else has since edited. Test clear print, handwriting, skew, glare, crossed-out text and multi-column layouts separately. Report text errors, grouping errors, correction time and whether manual entry was faster. Do not promise reliable handwriting recognition before testing.
 
 ## 7. Shared information, personal views
 
@@ -83,11 +85,11 @@ Treat this as a core first-release workflow. A person photographing a whiteboard
 
 ## 8. Collaboration, notifications and history
 
-Support accounts, private personal boards, shared team boards, email invitations and revocable viewer/editor links. Default to sign-in for shared links. Owner manages membership, permissions, links, restoration and deletion. Editor changes content and layout. Viewer reads only. Check access on every service including live sessions. Revoke active access promptly. Do not expose private boards through task counts or search.
+Support accounts, private personal boards, shared team boards, email invitations and revocable viewer/editor links. Everyone signs in, including people opening a shared link. One person owns each board; there is no separate team workspace in the first release. Support ownership transfer, account deletion and export of personal data. Host data in the EU. Owner manages membership, permissions, links, restoration and deletion. Editor changes content and layout. Viewer reads only. Check access on every service including live sessions. Revoke active access promptly. Do not expose private boards through task counts or search.
 
-Show named live cursors, online presence and which item each person is editing. Merge simultaneous edits to the same text. Show saving, saved, offline and retry states. Queue pending edits locally during brief outages and recheck access before synchronising. If access has changed, stop writes and explain the failure. Keep history with author and time. Preview restoration, preserve a checkpoint and restore as a new revision. Confirm deletion of populated bubbles and support recovery.
+Show named live cursors, online presence and which item each person is editing. Merge simultaneous edits to the same text. Show saving, saved, offline and retry states. Queue pending edits locally during brief outages and recheck access before synchronising. If access has changed, stop writes and explain the failure. Keep history with author and time. Preview restoration, preserve a checkpoint and restore as a new revision. Confirm deletion of populated bubbles and boards, and keep both recoverable for 30 days.
 
-Use an in-app inbox with read state and personal preferences. Notify assignees on assignment, approaching deadline and overdue transition. Notify the question author when answered. Link to the source. Deduplicate by item, recipient, event and relevant date or revision. Rescheduling cancels obsolete alerts. Avoid notifications for the user's own actions by default. Email is for invitations only.
+Use an in-app inbox with read state and personal preferences. Notify assignees on assignment, approaching deadline (9am the day before, in the board's time zone) and overdue transition. Notify the question author when answered. Link to the source. Deduplicate by item, recipient, event and relevant date or revision. Rescheduling cancels obsolete alerts. Avoid notifications for the user's own actions by default. Email is for invitations and account messages such as verification and recovery. Task alerts stay in the app.
 
 ## 9. Templates, exports and business model
 
@@ -119,15 +121,20 @@ Suggested boundaries are BoardShell, Viewport, BubbleEditor, RingRenderer, Layou
 
 ## 11. Implementation sequence and acceptance gates
 
+Check keyboard access, accessibility and performance in every phase.
+
 | Phase | Build | Evidence required before advancing |
 | --- | --- | --- |
-| 0. Risk tests | Adaptive ring, zoomed editing, simultaneous typing, OCR samples | Two browsers type in one line, disconnect and reconnect. Reload preserves both edits. Compare image corrections against manual entry. |
-| 1. Capture | Canvas, typography, colours, editing, paste, persistence, keyboard and undo | Create six bubbles from six lines, rearrange, reload and edit without losing position. Test keyboard-only capture. |
-| 2. Structure | Collapse, arrows, grouping, pinning, tidy, split, merge, outline | Split a section beside a pinned neighbour. Undo and verify IDs, coordinates, links and totals. |
-| 3. Shared boards | Accounts, sharing, roles, presence, file storage, history | Editor and viewer join. Viewer writes fail. Revoking an editor blocks live and queued writes. Restore a checkpoint safely. |
-| 4. Action | Four types, owners, priorities, progress, deadlines, filters, My Tasks and alerts | Complete one of four tasks alongside three notes. Both browsers show 25%. Reopen and verify warnings, inbox and source navigation. |
-| 5. Import and portability | Image review, templates and five exports | Run the image example, cancel and retry. Open every exported file and compare content. Instantiate a template without inherited access. |
-| 6. Private beta | Accessibility, performance, recovery, onboarding and plan controls | Record a real meeting workflow, restore from backup and test simultaneous editing under load. Document blockers before inviting teams. |
+| 0. Risk tests | Text storage, typing on a zoomed canvas, growing ring, image recognition samples | Two browsers type in one line while a third moves it. No text is lost or duplicated. |
+| 1. Capture | Sign-in, private boards, canvas, bubbles, all four item types, paste, colours, undo | Six lines become six bubbles and survive rearranging and a reload, using only the keyboard. |
+| 2. Meet together | Invitations, roles, live cursors, shared typing, offline queue, basic history | Viewer writes fail. A removed editor loses live and queued writes at once. |
+| 3. Act | Owners, dates, priorities, progress, filters, outline, My Tasks, alerts | Complete one of four tasks alongside three notes; both browsers show 25%. A real meeting ends with tasks completed from My Tasks and traced to the bubble. |
+| Beta 1 | Restore from backup, load test, accessibility review, onboarding | A few invited teams use it for real meetings. |
+| 4. Shape | Arrows, grouping, pinning, collapse, tidy, split and merge | Split beside a pinned neighbour, then undo. IDs, coordinates, links and totals match. |
+| 5. Bring in and take out | Image review, attachments, templates, five exports | Run the image example, cancel and retry. Open every exported file. Instantiate a template without inherited access. |
+| Beta 2 | Plan limits, full history restore, themes | Repeat the Beta 1 checks at 500 and 1,000 bubbles. |
+
+The Board Review drawer, alignment guides and tiled PDF pages can follow Beta 2 if time is short.
 
 Performance targets for testing, not measured results. Use a representative laptop, record browser, hardware, network and document size. Test 100 bubbles with ten simultaneous editors, aiming for local input under 50 ms and remote updates within one second at the 95th percentile. Record dropped frames during pan and zoom. Stress-test 500 and 1,000 bubbles separately. Check 50%, 100% and 200% canvas zoom, browser zoom, reduced motion and keyboard focus. No acknowledged edits may disappear.
 

@@ -1,0 +1,20 @@
+[
+  {
+    "browser": "chrome",
+    "style": "default",
+    "otherBubbles": "live editors",
+    "items": 40,
+    "pageScrolled": true,
+    "textCornersChecked": 4160,
+    "cornersOutsideRing": 0,
+    "stepsWhereTextJumped": 0,
+    "allTextTyped": true,
+    "keys": 212,
+    "medianMs": 8.9,
+    "p95Ms": 20,
+    "over50ms": 0,
+    "maxMs": 31.2,
+    "widthToHeightAtOneLine": 2.31,
+    "at40": 0.26
+  }
+]

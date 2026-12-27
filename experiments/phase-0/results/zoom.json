@@ -1,0 +1,113 @@
+[
+  {
+    "browser": "chrome",
+    "zoom": 0.5,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "composedInputSurvivesMove": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "chrome",
+    "zoom": 1,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "composedInputSurvivesMove": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "chrome",
+    "zoom": 2,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "composedInputSurvivesMove": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "firefox",
+    "zoom": 0.5,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "firefox",
+    "zoom": 1,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "firefox",
+    "zoom": 2,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "webkit",
+    "zoom": 0.5,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "webkit",
+    "zoom": 1,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  },
+  {
+    "browser": "webkit",
+    "zoom": 2,
+    "clicksOnTarget": "10/10",
+    "clicks": true,
+    "doubleClickSelectsWord": true,
+    "dragSelects": true,
+    "accentsTyped": true,
+    "enterSplitsLine": true,
+    "arrowMovesToLineAbove": true,
+    "info_dragAcrossLines": "does not select"
+  }
+]

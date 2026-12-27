@@ -1,0 +1,1064 @@
+{
+ "summary": [
+  {
+   "engine": "Tesseract",
+   "kind": "print",
+   "images": 4,
+   "wrongCharacters": "2%",
+   "perfectLines": "18/20",
+   "strayLines": 1,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "7/398"
+  },
+  {
+   "engine": "Tesseract",
+   "kind": "handwriting-font",
+   "images": 4,
+   "wrongCharacters": "16%",
+   "perfectLines": "7/20",
+   "strayLines": 0,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "65/398"
+  },
+  {
+   "engine": "Tesseract",
+   "kind": "skew",
+   "images": 4,
+   "wrongCharacters": "3%",
+   "perfectLines": "17/20",
+   "strayLines": 1,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "12/398"
+  },
+  {
+   "engine": "Tesseract",
+   "kind": "glare",
+   "images": 4,
+   "wrongCharacters": "55%",
+   "perfectLines": "1/20",
+   "strayLines": 0,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "217/398"
+  },
+  {
+   "engine": "Tesseract",
+   "kind": "crossed-out",
+   "images": 4,
+   "wrongCharacters": "1%",
+   "perfectLines": "15/16",
+   "strayLines": 4,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "6/306"
+  },
+  {
+   "engine": "Tesseract",
+   "kind": "columns",
+   "images": 4,
+   "wrongCharacters": "41%",
+   "perfectLines": "19/40",
+   "strayLines": 0,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "323/796"
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "kind": "print",
+   "images": 4,
+   "wrongCharacters": "0%",
+   "perfectLines": "19/20",
+   "strayLines": 0,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "1/398"
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "kind": "handwriting-font",
+   "images": 4,
+   "wrongCharacters": "18%",
+   "perfectLines": "6/20",
+   "strayLines": 2,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "72/398"
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "kind": "skew",
+   "images": 4,
+   "wrongCharacters": "1%",
+   "perfectLines": "16/20",
+   "strayLines": 0,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "5/398"
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "kind": "glare",
+   "images": 4,
+   "wrongCharacters": "1%",
+   "perfectLines": "17/20",
+   "strayLines": 0,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "5/398"
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "kind": "crossed-out",
+   "images": 4,
+   "wrongCharacters": "0%",
+   "perfectLines": "16/16",
+   "strayLines": 4,
+   "readingOrderKept": "4/4",
+   "correctionKeysVsTyping": "4/306"
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "kind": "columns",
+   "images": 4,
+   "wrongCharacters": "4%",
+   "perfectLines": "25/40",
+   "strayLines": 0,
+   "readingOrderKept": "0/4",
+   "correctionKeysVsTyping": "30/796"
+  }
+ ],
+ "images": [
+  {
+   "engine": "Tesseract",
+   "file": "print-1.jpg",
+   "kind": "print",
+   "seconds": 0.22,
+   "got": [
+    "Website",
+    "Design",
+    "\u2014)",
+    "Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 60,
+   "edits": 4,
+   "lines": 5,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "print-1.jpg",
+   "kind": "print",
+   "seconds": 0.38,
+   "got": [
+    "Website",
+    "Design",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 60,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "handwriting-font-1.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.19,
+   "got": [
+    "Website",
+    "Design",
+    "[| Review homepage",
+    "Outreach",
+    "Which clinies firet?"
+   ],
+   "chars": 60,
+   "edits": 4,
+   "lines": 5,
+   "exact": 3,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "handwriting-font-1.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.29,
+   "got": [
+    "Desigh",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics First?"
+   ],
+   "chars": 60,
+   "edits": 12,
+   "lines": 5,
+   "exact": 1,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "skew-1.jpg",
+   "kind": "skew",
+   "seconds": 0.21,
+   "got": [
+    "Website",
+    "Design",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 60,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "skew-1.jpg",
+   "kind": "skew",
+   "seconds": 0.29,
+   "got": [
+    "Website",
+    "Design",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 60,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "glare-1.jpg",
+   "kind": "glare",
+   "seconds": 0.17,
+   "got": [
+    "Design",
+    "[ ] Revie\\ A",
+    "Outrea CI",
+    "Which clinics first?"
+   ],
+   "chars": 60,
+   "edits": 22,
+   "lines": 5,
+   "exact": 1,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "glare-1.jpg",
+   "kind": "glare",
+   "seconds": 0.3,
+   "got": [
+    "Website",
+    "Design",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 60,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "crossed-out-1.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.18,
+   "got": [
+    "Website",
+    "Design",
+    "tL) Reviewtemenace",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 41,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "crossed-out-1.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.3,
+   "got": [
+    "Website",
+    "Design",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 41,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "columns-1.jpg",
+   "kind": "columns",
+   "seconds": 0.24,
+   "got": [
+    "Website Launch plan",
+    "Design - Book the venue by 14 March",
+    "[] Review homepage - Confirm three speakers",
+    "Outreach Budget is 2,450 pounds",
+    "Which clinics first? Who signs it off?"
+   ],
+   "chars": 162,
+   "edits": 120,
+   "lines": 10,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "columns-1.jpg",
+   "kind": "columns",
+   "seconds": 0.42,
+   "got": [
+    "Website",
+    "Launch plan",
+    "Design",
+    "- Book the venue by 14 March",
+    "[] Review homepage",
+    "-Confirm three speakers",
+    "Outreach",
+    "Budget is 2,450 pounds",
+    "Who signs it off?",
+    "Which clinics first?"
+   ],
+   "chars": 162,
+   "edits": 2,
+   "lines": 10,
+   "exact": 8,
+   "extra": 0,
+   "orderKept": false
+  },
+  {
+   "engine": "Tesseract",
+   "file": "print-2.jpg",
+   "kind": "print",
+   "seconds": 0.21,
+   "got": [
+    "Launch plan",
+    "Book the venue by 14 March",
+    "- Confirm three speakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 102,
+   "edits": 2,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "print-2.jpg",
+   "kind": "print",
+   "seconds": 0.31,
+   "got": [
+    "Launch plan",
+    "- Book the venue by 14 March",
+    "- Confirm three speakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 102,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "handwriting-font-2.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.21,
+   "got": [
+    "Launch plan",
+    "- Goo Ahe venue by 14 Marck",
+    "- Lorkirm ~heee speakers",
+    "Budget is 2,450 pounds",
+    "Who signs # of\u00a32"
+   ],
+   "chars": 102,
+   "edits": 13,
+   "lines": 5,
+   "exact": 2,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "handwriting-font-2.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.28,
+   "got": [
+    "Launch plan",
+    "Book the venue",
+    "b 14 March",
+    "Lonfirm +hree speakers",
+    "Budget is 2,450 P",
+    "Pounds",
+    "Who signs + off?"
+   ],
+   "chars": 102,
+   "edits": 26,
+   "lines": 5,
+   "exact": 1,
+   "extra": 2,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "skew-2.jpg",
+   "kind": "skew",
+   "seconds": 0.21,
+   "got": [
+    "Launch plan",
+    "- Book the venue by 14 March",
+    "- Confirm three speakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 102,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "skew-2.jpg",
+   "kind": "skew",
+   "seconds": 0.35,
+   "got": [
+    "Launchplan",
+    "- Book the venue by 14 March",
+    "- Confirm three speakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 102,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "glare-2.jpg",
+   "kind": "glare",
+   "seconds": 0.18,
+   "got": [
+    "Book the venue by 14 March",
+    "= Confirm three",
+    "Budget is 2,4",
+    "No signs it off?"
+   ],
+   "chars": 102,
+   "edits": 34,
+   "lines": 5,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "glare-2.jpg",
+   "kind": "glare",
+   "seconds": 0.3,
+   "got": [
+    "Launch plan",
+    "- Book the venue by 14 March",
+    "- Confirm three speakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 102,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "crossed-out-2.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.2,
+   "got": [
+    "Launch plan",
+    "Book the venue by 14 March",
+    "\u2014Confirrtreesseakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 78,
+   "edits": 2,
+   "lines": 4,
+   "exact": 3,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "crossed-out-2.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.31,
+   "got": [
+    "Launch plan",
+    "- Book the venue by 14 March",
+    "- Confirm three speakers",
+    "Budget is 2,450 pounds",
+    "Who signs it off?"
+   ],
+   "chars": 78,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "columns-2.jpg",
+   "kind": "columns",
+   "seconds": 0.27,
+   "got": [
+    "Launch plan Team meeting",
+    "- Book the venue by 14 March Decision: move to weekly demos",
+    "- Confirm three speakers 1. Update the calendar",
+    "Budget is 2,450 pounds 2. Tell the design group",
+    "Who signs it off? Risk: holiday cover in August"
+   ],
+   "chars": 219,
+   "edits": 202,
+   "lines": 10,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "columns-2.jpg",
+   "kind": "columns",
+   "seconds": 0.38,
+   "got": [
+    "Team meeting",
+    "Launch plan",
+    "-Bookthevenueby14March",
+    "Decision:move to weekly demos",
+    "-Confirmthree speakers",
+    "1.Update the calendar",
+    "2. Tell the design group",
+    "Budget is 2,450 pounds",
+    "Risk: holiday cover in August",
+    "Who signs it off?"
+   ],
+   "chars": 219,
+   "edits": 10,
+   "lines": 10,
+   "exact": 6,
+   "extra": 0,
+   "orderKept": false
+  },
+  {
+   "engine": "Tesseract",
+   "file": "print-3.jpg",
+   "kind": "print",
+   "seconds": 0.28,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "1. Update the calendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 117,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "print-3.jpg",
+   "kind": "print",
+   "seconds": 0.34,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "1. Update the calendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 117,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "handwriting-font-3.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.2,
+   "got": [
+    "eam meeling",
+    "Aetiaion: move le weekly demon",
+    "/, Update Re calendar",
+    "2. Pell Che deaign group."
+   ],
+   "chars": 117,
+   "edits": 45,
+   "lines": 5,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "handwriting-font-3.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.3,
+   "got": [
+    "Qecioisn: msve ts weekly demss",
+    "1. Updatethe calendar",
+    ". Jell the design gr",
+    "Pioks holiday Cover in luyuot"
+   ],
+   "chars": 117,
+   "edits": 31,
+   "lines": 5,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "skew-3.jpg",
+   "kind": "skew",
+   "seconds": 0.23,
+   "got": [
+    "Team Meeting",
+    "Decision: Move to week|",
+    "y demos",
+    "1. Update the calendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 117,
+   "edits": 10,
+   "lines": 5,
+   "exact": 3,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "skew-3.jpg",
+   "kind": "skew",
+   "seconds": 0.35,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "1. Update the calendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 117,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "glare-3.jpg",
+   "kind": "glare",
+   "seconds": 0.2,
+   "got": [
+    "On: move to weekly demos",
+    "miodate the calen\u2019",
+    "Vell the design",
+    "holiday cover in August"
+   ],
+   "chars": 117,
+   "edits": 74,
+   "lines": 5,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "glare-3.jpg",
+   "kind": "glare",
+   "seconds": 0.42,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "1. Update the calendar",
+    "2. Tell the design gl Cup",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 117,
+   "edits": 3,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "crossed-out-3.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.22,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "tedatetrecatendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 95,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "crossed-out-3.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.35,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "l. Update the calendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 95,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "columns-3.jpg",
+   "kind": "columns",
+   "seconds": 0.32,
+   "got": [
+    "Team meeting",
+    "Decision: move to weekly demos",
+    "1. Update the calendar",
+    "2. Tell the design group",
+    "Risk: holiday cover in August",
+    "Customer feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 236,
+   "edits": 0,
+   "lines": 10,
+   "exact": 10,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "columns-3.jpg",
+   "kind": "columns",
+   "seconds": 0.39,
+   "got": [
+    "Team meeting",
+    "Customerfeedback",
+    "Decision: move to weekly demos",
+    "Searchisslowonlargeboards",
+    "Exportkeepslosingbullets",
+    "1.Update the calendar",
+    "2. Tell the design group",
+    "Ask Priya about invoices",
+    "Follow up on Thursday",
+    "Risk: holiday cover in August"
+   ],
+   "chars": 236,
+   "edits": 10,
+   "lines": 10,
+   "exact": 6,
+   "extra": 0,
+   "orderKept": false
+  },
+  {
+   "engine": "Tesseract",
+   "file": "print-4.jpg",
+   "kind": "print",
+   "seconds": 0.23,
+   "got": [
+    "Customer feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 119,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "print-4.jpg",
+   "kind": "print",
+   "seconds": 0.3,
+   "got": [
+    "Customer feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 119,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "handwriting-font-4.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.24,
+   "got": [
+    "Customer Feedback",
+    "Search ie slow on large boards",
+    "Export keeps losing bullets",
+    "Ack Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 119,
+   "edits": 3,
+   "lines": 5,
+   "exact": 2,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "handwriting-font-4.jpg",
+   "kind": "handwriting-font",
+   "seconds": 0.31,
+   "got": [
+    "Customer Feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 119,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "skew-4.jpg",
+   "kind": "skew",
+   "seconds": 0.22,
+   "got": [
+    "Customer feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 119,
+   "edits": 0,
+   "lines": 5,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "skew-4.jpg",
+   "kind": "skew",
+   "seconds": 0.32,
+   "got": [
+    "Customerfeedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Followup onThursday"
+   ],
+   "chars": 119,
+   "edits": 3,
+   "lines": 5,
+   "exact": 3,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "glare-4.jpg",
+   "kind": "glare",
+   "seconds": 0.17,
+   "got": [
+    "von large boards",
+    "ieKeeps losing bu",
+    "pb on Thursday"
+   ],
+   "chars": 119,
+   "edits": 87,
+   "lines": 5,
+   "exact": 0,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "glare-4.jpg",
+   "kind": "glare",
+   "seconds": 0.39,
+   "got": [
+    "Customerfeedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 119,
+   "edits": 1,
+   "lines": 5,
+   "exact": 4,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "crossed-out-4.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.2,
+   "got": [
+    "Customer feedback",
+    "Search is slow on large boards",
+    ": |",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 92,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "crossed-out-4.jpg",
+   "kind": "crossed-out",
+   "seconds": 0.32,
+   "got": [
+    "Customer feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday"
+   ],
+   "chars": 92,
+   "edits": 0,
+   "lines": 4,
+   "exact": 4,
+   "extra": 1,
+   "orderKept": true
+  },
+  {
+   "engine": "Tesseract",
+   "file": "columns-4.jpg",
+   "kind": "columns",
+   "seconds": 0.24,
+   "got": [
+    "Customer feedback",
+    "Search is slow on large boards",
+    "Export keeps losing bullets",
+    "Ask Priya about invoices",
+    "Follow up on Thursday",
+    "Website",
+    "Design",
+    "[] Review homepage",
+    "Outreach",
+    "Which clinics first?"
+   ],
+   "chars": 179,
+   "edits": 1,
+   "lines": 10,
+   "exact": 9,
+   "extra": 0,
+   "orderKept": true
+  },
+  {
+   "engine": "PaddleOCR v3",
+   "file": "columns-4.jpg",
+   "kind": "columns",
+   "seconds": 0.39,
+   "got": [
+    "Website",
+    "Customerfeedback",
+    "Design",
+    "Search is slow on largeboards",
+    "Exportkeepslosingbullets",
+    "[] Review homepage",
+    "AskPriyaabout invoices",
+    "Outreach",
+    "Follow up on Thursday",
+    "Which clinics first?"
+   ],
+   "chars": 179,
+   "edits": 8,
+   "lines": 10,
+   "exact": 5,
+   "extra": 0,
+   "orderKept": false
+  }
+ ]
+}

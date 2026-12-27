@@ -1,0 +1,38 @@
+[
+  {
+    "browser": "firefox",
+    "style": "default",
+    "otherBubbles": "plain text",
+    "items": 40,
+    "pageScrolled": false,
+    "textCornersChecked": 4160,
+    "cornersOutsideRing": 0,
+    "stepsWhereTextJumped": 0,
+    "allTextTyped": true,
+    "keys": 212,
+    "medianMs": 6,
+    "p95Ms": 8,
+    "over50ms": 0,
+    "maxMs": 37,
+    "widthToHeightAtOneLine": 2.31,
+    "at40": 0.26
+  },
+  {
+    "browser": "webkit",
+    "style": "default",
+    "otherBubbles": "plain text",
+    "items": 40,
+    "pageScrolled": false,
+    "textCornersChecked": 4160,
+    "cornersOutsideRing": 0,
+    "stepsWhereTextJumped": 0,
+    "allTextTyped": true,
+    "keys": 212,
+    "medianMs": 18,
+    "p95Ms": 31,
+    "over50ms": 2,
+    "maxMs": 88,
+    "widthToHeightAtOneLine": 2.31,
+    "at40": 0.26
+  }
+]
