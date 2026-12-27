@@ -1,0 +1,28 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><title>Style sampler (throwaway)</title>
+<style>
+@font-face{font-family:Hand;src:url(public/fonts/PatrickHand.ttf)}@font-face{font-family:Body;src:url(public/fonts/SourceSans3.ttf);font-weight:200 900}
+body{margin:0;width:1500px;height:1000px;background:#fff;color:#1f2933;font:19px/1.4 Body;position:relative}
+.b{position:absolute;width:210px}.b svg{position:absolute;overflow:visible;left:0;top:0;z-index:-1}
+b.h{display:block;font-size:26px;line-height:1.25;font-weight:600}.cap{position:absolute;font-size:17px;color:#52606d;width:330px;text-align:center}
+.tag{display:inline-block;font-size:14px;border:1.5px solid;border-radius:9px;padding:0 8px;margin-top:6px;background:#fff}
+.st{position:absolute;font-size:44px;right:-34px;top:-46px}mark{background:#ffe58a;color:inherit}
+</style><body><script>
+const C={Ideas:['#1d5fa8','#eaf3fc'],Actions:['#1b7a48','#e7f6ed'],Risks:['#a8371f','#fdeee9'],Fun:['#7a3fa6','#f5ecfb']}
+const N=['Whiteboard (default)','Hand-drawn double line','Cloud with a sticker','Burst with large text','Sticky note with dots','Speech bubble, dashed']
+// Every shape is built outwards from the text box, so none can cut into the text.
+const S={
+ board:(w,h)=>sup(w,h,5,()=>1), sketch:(w,h)=>sup(w,h,3,t=>1.03+.025*Math.sin(2*t+1)+.02*Math.sin(3*t)),
+ cloud:(w,h)=>{const q=[],n=13;for(let i=0;i<n;i++)q.push(at(w,h,2.6,i/n*2*Math.PI,1.02));return 'M'+q[0]+q.map((p,i)=>{const r=q[(i+1)%n],d=Math.hypot(r[0]-p[0],r[1]-p[1])*.56;return `A${d} ${d} 0 0 1 ${r}`}).join('')+'Z'},
+ burst:(w,h)=>{const q=[];for(let i=0;i<36;i++)q.push(at(w,h,2.3,i/36*2*Math.PI,i%2?1.2:1.04));return 'M'+q.join('L')+'Z'},
+ note:(w,h)=>`M-22 -20H${w+22}V${h+2}L${w} ${h+24}H-22Z`,
+ speech:(w,h)=>`M-4 -22H${w+4}Q${w+24} -22 ${w+24} -2V${h}Q${w+24} ${h+20} ${w+4} ${h+20}H74L36 ${h+52}L40 ${h+20}H-4Q-24 ${h+20} -24 ${h}V-2Q-24 -22 -4 -22Z`}
+function at(w,h,n,t,r){const k=2**(1/n),c=Math.cos(t),s=Math.sin(t);return [w/2+Math.sign(c)*Math.abs(c)**(2/n)*(w/2+16)*k*r,h/2+Math.sign(s)*Math.abs(s)**(2/n)*(h/2+14)*k*r]}
+function sup(w,h,n,f){const q=[];for(let i=0;i<240;i++){const t=i/240*2*Math.PI;q.push(at(w,h,n,t,f(t)))}return 'M'+q.join('L')+'Z'}
+const D=[['board','Ideas','Body','Website','Review homepage<br>Which clinics <b>first</b>?',''],['sketch','Ideas','Hand','Spring campaign','Local radio<br><mark>Ask Priya for prices</mark>',''],['cloud','Fun','Hand','Wild ideas','A pop-up café<br>Free badges','🚀'],
+['burst','Risks','Body','Deadline!','Book by Friday','',1],['note','Actions','Hand','To do','Order the boards<br>Email the venue','⭐'],['speech','Fun','Body','Customers say','“Search is slow”<br><i>Six people this week</i>','']]
+D.forEach(([s,c,f,t,x,e,big],i)=>{const [ink,bg]=C[c],X=150+(i%3)*480,Y=130+(i/3|0)*470,el=document.createElement('div');el.className='b';el.style.cssText=`left:${X}px;top:${Y}px;${big?'text-align:center':''}`
+el.innerHTML=`<b class=h style="font-family:${f};${big?'font-size:38px':''}">${t}</b>${x}<br><span class=tag style="color:${ink}">${c}</span>${e?`<span class=st>${e}</span>`:''}`;document.body.append(el)
+const w=el.offsetWidth,h=el.offsetHeight,d=S[s](w,h),a=`stroke="${ink}" stroke-width="3" stroke-linejoin="round"`
+el.insertAdjacentHTML('beforeend',`<svg width=1 height=1><defs><pattern id=p${i} width=16 height=16 patternUnits=userSpaceOnUse><rect width=16 height=16 fill="${bg}"/><circle cx=8 cy=8 r=1.6 fill="${ink}" opacity=.28 /></pattern></defs><path d="${d}" fill="${s=='note'?`url(#p${i})`:bg}" ${a} ${s=='speech'?'stroke-dasharray="11 8"':''}/>${s=='sketch'?`<path d="${d}" fill=none ${a} stroke-width=1.4 opacity=.6 transform="translate(4 -4)"/>`:''}</svg>`)
+document.body.insertAdjacentHTML('beforeend',`<div class=cap style="left:${X-60}px;top:${Y+h+100}px">${N[i]}</div>`)})
+</script>

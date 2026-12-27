@@ -1,6 +1,6 @@
 # Visual Board | Product and development brief
 
-Edition 2 · 27 December 2026 · Working title · Desktop and laptop web application
+Edition 3 · 27 December 2026 · Working title · Desktop and laptop web application
 
 ## 1. Product outcome
 
@@ -16,9 +16,30 @@ The first release arrives as two betas. Beta 1 covers the team meeting from idea
 
 Open on a private or shared board. Reserve most of the window for a pannable, zoomable canvas. Put board navigation, Canvas / Outline / My Tasks, search, people, sharing, notifications and a settings cog in a compact header. Keep formatting near the selection. Offer fit-to-content, zoom reset and a keyboard shortcut guide. Empty space should invite typing.
 
-Combine a sketchbook and a professional whiteboard. Start with warm paper, dark ink, subtly irregular rings and handwritten headings such as Patrick Hand. Use a readable sans serif for body text, dates and labels. Provide a theme chooser and typography preferences including an entirely conventional typeface. Prototype the default, a cleaner whiteboard and a more expressive sketchbook on the same sample board before final styling. Test long titles, numbers, accents, contrast, keyboard focus and reduced motion.
+Combine a sketchbook and a professional whiteboard. The default is the clean whiteboard: white background, smooth rounded rings, blue ink and a conventional sans serif throughout. Offer warm paper and an expressive sketchbook, with irregular rings and handwritten headings such as Patrick Hand, as other themes. Provide typography preferences. Test long titles, numbers, accents, contrast, keyboard focus and reduced motion.
 
 Give each board eight accessible category colours with editable names in a shared legend. Keep category colour separate from the progress stroke, priority flag and deadline icon. Support filtering by colour, status, owner, priority and deadline. Use text and icons alongside colour. Prefer a calm static warning to a pulsing border.
+
+### Bubble and text styles
+
+Let people change how a bubble looks, from plain to playful. A new bubble uses the default style, so nobody has to choose one.
+
+| Option | Choices |
+| --- | --- |
+| Shape | Rounded, hand-drawn, cloud, burst, sticky note, speech bubble |
+| Outline | Solid, dashed, double, thick |
+| Fill | Plain, tinted, dots, stripes |
+| Heading font | Four bundled fonts, from conventional to handwritten |
+| Text size and alignment | Small, medium or large; left or centred |
+| Text formatting | Bold, italic, highlight and a small set of readable text colours |
+| Sticker | One emoji on the corner |
+
+- **Shared:** a bubble's style is board content. Everyone sees it, editors change it, and undo covers it. A theme stays personal and sets the look only where a bubble has no style of its own.
+- **Colour means category:** outline and fill colour always come from the category, with its name shown as a label. Styles change shape and pattern, never category colour. Text colour applies to selected words only.
+- **Reserved signals:** strikethrough is kept for completed tasks. Warning icons, priority flags and the progress stroke look the same on every shape. Stickers carry no meaning and cannot cover them.
+- **Plain view:** a personal setting hides fonts, patterns, stickers and shapes without moving anything.
+- **Fit:** every shape grows outwards from its text and never clips it. Changing shape or size keeps the text where it is.
+- **Speed:** open the style picker from the selected bubble, preview before applying, copy a style to other bubbles, and offer Surprise me and Reset. Reset and the basic picker come in Phase 1; patterns, copy style, Surprise me and Plain view come in Phase 4.
 
 ## 3. Capture and editing
 
@@ -54,7 +75,7 @@ Measure wrapped content at a readable size. Draw an organic ring that grows from
 
 When a bubble becomes unwieldy, fold completed sections first, then resolved questions, then long background notes. Show hidden counts and expand controls. Preserve active edits, pinned-open sections and urgent information. Offer Split and Expand all. Give the user control over automatic collapse. At distant zoom show titles, progress and urgency, then reveal sections and details as space permits.
 
-Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in one standard font. Personal fonts change only the local drawing. Use a local overlay for temporary expansion.
+Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in the bubble's own font and size, or the default font where none is set. Personal fonts and Plain view change only the local drawing. Use a local overlay for temporary expansion.
 
 Multi-select and move bubbles together, preserving offsets. Offer group and ungroup for repeated moves. Treat groups as movement aids only. No named areas, coloured containers or nested boards. If a group contains pinned members, explain the constraint before moving.
 
@@ -81,7 +102,7 @@ Treat this as a core first-release workflow, delivered in Beta 2. A person photo
 - Canvas preserves spatial relationships. Outline exposes the same headings, sections and items for keyboard editing and reordering. Keep outline order independent from canvas coordinates. Restore focus to the same item on view changes.
 - My Tasks aggregates assigned work across accessible boards. Group by overdue, today, tomorrow, upcoming, undated and completed. Support inline updates and Jump to source. Remove inaccessible records immediately on revocation.
 - Suggested Board Review drawer lists unanswered questions, decisions, overdue, unassigned and undated tasks. Selecting a count reveals matching items. Reuse filters. Defer this drawer if it delays the three selected views.
-- Zoom, viewport, theme, filters, collapse and hide-completed preferences are personal. Positions, content, colours, legend, connectors, group membership and task properties are shared.
+- Zoom, viewport, theme, filters, collapse and hide-completed preferences are personal. Positions, content, bubble styles, text formatting, colours, legend, connectors, group membership and task properties are shared.
 
 ## 8. Collaboration, notifications and history
 
@@ -126,11 +147,11 @@ Check keyboard access, accessibility and performance in every phase.
 | Phase | Build | Evidence required before advancing |
 | --- | --- | --- |
 | 0. Risk tests | Text storage, typing on a zoomed canvas, growing ring, image recognition samples | Two browsers type in one line while a third moves it. No text is lost or duplicated. |
-| 1. Capture | Sign-in, private boards, canvas, bubbles, all four item types, paste, colours, undo | Six lines become six bubbles and survive rearranging and a reload, using only the keyboard. |
+| 1. Capture | Sign-in, private boards, canvas, bubbles, all four item types, paste, colours, undo. Style picker with shapes, outlines, heading fonts, text size and formatting, and one sticker | Six lines become six bubbles and survive rearranging and a reload, using only the keyboard. Every shape holds 40 lines without clipping. |
 | 2. Meet together | Invitations, roles, live cursors, shared typing, offline queue, basic history | Viewer writes fail. A removed editor loses live and queued writes at once. |
 | 3. Act | Owners, dates, priorities, progress, filters, outline, My Tasks, alerts | Complete one of four tasks alongside three notes; both browsers show 25%. A real meeting ends with tasks completed from My Tasks and traced to the bubble. |
 | Beta 1 | Restore from backup, load test, accessibility review, onboarding | A few invited teams use it for real meetings. |
-| 4. Shape | Arrows, grouping, pinning, collapse, tidy, split and merge | Split beside a pinned neighbour, then undo. IDs, coordinates, links and totals match. |
+| 4. Shape | Arrows, grouping, pinning, collapse, tidy, split and merge. Fill patterns, copy style, Surprise me and Plain view | Split beside a pinned neighbour, then undo. IDs, coordinates, links and totals match. |
 | 5. Bring in and take out | Image review, attachments, templates, five exports | Run the image example, cancel and retry. Open every exported file. Instantiate a template without inherited access. |
 | Beta 2 | Plan limits, full history restore, themes | Repeat the Beta 1 checks at 500 and 1,000 bubbles. |
 

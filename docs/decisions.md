@@ -20,3 +20,9 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - Set focus immediately, not on the next frame, when a new line or bubble opens.
 - The canvas must do its own panning to follow the caret, because Chrome scrolls the page.
 - Use PaddleOCR rather than Tesseract as the starting point for free recognition.
+
+## 27 December 2026: look of the board
+
+- **Decided by Damon:** the clean whiteboard style is the default. People can change the styles and formats of bubbles and text, including more fun ones.
+- **Proposed, awaiting review:** bubble styles are shared, themes stay personal, and outline and fill colour always mean category. The basic style picker is in Phase 1 and the extras are in Phase 4. PRODUCT_BRIEF.md edition 3 has the detail.
+- `docs/style-options.png` shows six examples. It is a drawing, not working software.
