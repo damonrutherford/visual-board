@@ -166,12 +166,13 @@ export class CanvasController {
     const [dx, dy] = [shift(rect.left, rect.right, r.left, r.right), shift(rect.top, rect.bottom, r.top, r.bottom)]
     if (dx || dy) this.panBy(dx, dy)
   }
-  revealBubble(id: string) {
+  /** `covered` is the width of a panel lying over the right-hand side. */
+  revealBubble(id: string, covered = 0) {
     const box = this.boxes.get(id)
     if (!box) return
     const r = this.root!.getBoundingClientRect()
     const { x, y, z } = this.view.get()
-    this.reveal({ left: r.left + x + box.x * z, right: r.left + x + (box.x + box.w) * z, top: r.top + y + box.y * z, bottom: r.top + y + (box.y + box.h) * z })
+    this.reveal({ left: r.left + x + box.x * z, right: r.left + x + (box.x + box.w) * z + covered, top: r.top + y + box.y * z, bottom: r.top + y + (box.y + box.h) * z })
   }
   revealCaret() {
     const id = this.editing.get()
@@ -197,8 +198,10 @@ export class CanvasController {
   centre() { const r = this.root!.getBoundingClientRect(); return this.toWorld(r.left + r.width / 2, r.top + r.height / 2) }
   /** Places for several new bubbles, in rows that read left to right. */
   spots(heights: number[]): { x: number; y: number }[] {
-    const cols = Math.min(4, Math.ceil(Math.sqrt(heights.length)))
     const colW = 340
+    // Enough columns to come out roughly the shape of a screen.
+    const area = heights.reduce((a, h) => a + (h + 70) * colW, 0)
+    const cols = Math.min(heights.length, Math.max(1, Math.round(Math.sqrt(area * 1.6) / colW)))
     const rows: number[] = []
     heights.forEach((h, i) => { const r = Math.floor(i / cols); rows[r] = Math.max(rows[r] ?? 0, h + 70) })
     const total = rows.reduce((a, b) => a + b, 0)

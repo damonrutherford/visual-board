@@ -9,8 +9,8 @@ const env = process.env
 export async function launch(name: Browser): Promise<WebDriver> {
   if (name === 'chrome') {
     const options = new chrome.Options().addArguments('--headless=new', '--no-sandbox', '--window-size=1400,900', '--lang=en-GB')
-    if (env.CHROME_BIN) options.setChromeBinaryPath(env.CHROME_BIN)
-    return new Builder().forBrowser('chrome').setChromeOptions(options).setChromeService(new chrome.ServiceBuilder(env.CHROMEDRIVER)).build()
+    if (env.CHROME_BIN) options.setBinaryPath(env.CHROME_BIN)
+    return new Builder().forBrowser('chrome').setChromeOptions(options as chrome.Options).setChromeService(new chrome.ServiceBuilder(env.CHROMEDRIVER)).build()
   }
   if (name === 'firefox') {
     const options = new firefox.Options().addArguments('-headless', '--width=1400', '--height=900')
@@ -48,7 +48,8 @@ export class Page {
   }
   private find = (label: string) => `
     const want = ${JSON.stringify(label)}, root = document.querySelector('dialog[open]') ?? document
-    return [...root.querySelectorAll('button, [role^=menuitem], input, summary, a, label')].find(e => e.checkVisibility() && ((e.getAttribute('aria-label') ?? '') === want || (e.textContent ?? '').replace(/\\s+/g, ' ').trim() === want || (e.textContent ?? '').trim().startsWith(want) && e.matches('[role^=menuitem], label'))) ?? null`
+    const seen = [...root.querySelectorAll('button, [role^=menuitem], input, summary, a, label')].filter(e => e.checkVisibility()), text = e => (e.textContent ?? '').replace(/\\s+/g, ' ').trim()
+    return seen.find(e => e.getAttribute('aria-label') === want || text(e) === want) ?? seen.find(e => text(e).startsWith(want) && e.matches('[role^=menuitem], label')) ?? null`
   async press(label: string) {
     await this.until(`"${label}"`, () => this.js(this.find(label).replace('return', 'const f =') + '; return !!f && !f.disabled'))
     const p = await this.js<{ x: number; y: number }>(this.find(label).replace('return', 'const f =') + `; f.scrollIntoView({ block: 'nearest' }); const r = f.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 }`)

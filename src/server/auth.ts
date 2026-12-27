@@ -3,6 +3,8 @@ import type pg from 'pg'
 import type { Config } from './config'
 import type { Mail } from './mail'
 
+export const CLIENT_IP = 'x-visual-board-client-ip'
+
 export function createAuth(config: Config, pool: pg.Pool, send: (mail: Mail) => Promise<void>) {
   return betterAuth({
     database: pool,
@@ -22,6 +24,8 @@ export function createAuth(config: Config, pool: pg.Pool, send: (mail: Mail) => 
       sendVerificationEmail: async ({ user, url }) => send({ to: user.email, subject: 'Confirm your email for Visual Board', text: `Open this link to confirm your email address.\n\n${url}` }),
     },
     rateLimit: { enabled: config.rateLimit, storage: 'database' },
+    // The server fills this header in itself, so a visitor cannot choose their own address.
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP] } },
     telemetry: { enabled: false },
   })
 }

@@ -20,7 +20,7 @@ const webRequest = (req: IncomingMessage, base: string) => {
 
 export async function startServer(config: Config, { dist, http }: { dist?: string; http?: HttpServer } = {}) {
   const pool = new pg.Pool({ connectionString: config.databaseUrl, max: config.poolSize })
-  pool.on('error', error => console.error('Database connection lost:', error.name))
+  pool.on('error', error => console.error('Database connection lost:', (error as { code?: string }).code ?? error.name))
   const auth = createAuth(config, pool, mailer(config))
   const live = createLive(pool, auth)
   const app = createApp({ config, pool, auth, live, dist })
@@ -39,7 +39,7 @@ export async function startServer(config: Config, { dist, http }: { dist?: strin
     })
   })
 
-  const cleanUp = () => pool.query('delete from boards where deleted_at < now() - make_interval(days => $1)', [RECOVERY_DAYS]).catch(error => console.error('Clean-up failed:', error.name))
+  const cleanUp = () => pool.query('delete from boards where deleted_at < now() - make_interval(days => $1)', [RECOVERY_DAYS]).catch(error => console.error('Clean-up failed:', error.code ?? error.name))
   void cleanUp()
   const timer = setInterval(cleanUp, DAY)
   await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, resolve) })

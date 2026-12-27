@@ -115,6 +115,10 @@ export function parseHtml(html: string): Line[] {
   return lines
 }
 
+/** Notes often put a list straight under a plain line without indenting it. For several bubbles, that list belongs to the line. */
+const isLead = (l: Line) => l.depth === 0 && !l.heading && l.list === 'none' && !l.task
+const hasLeads = (lines: Line[]) => lines.every(l => !l.heading) && isLead(lines[0]!) && lines.some(l => l.depth === 0 && !isLead(l))
+
 export interface Options { mode: Mode; tasks: boolean; formatting: boolean }
 
 /** Turns lines into the bubbles that would be created. The preview and the result both come from here. */
@@ -125,6 +129,7 @@ export function plan(lines: Line[], { mode, tasks, formatting }: Options): Plann
     const runs = lines.flatMap((line, i) => [...(i ? [{ text: '\n' }] : []), ...runsFor(line)])
     return [{ heading: { runs }, items: [] }]
   }
+  if (mode === 'many' && hasLeads(lines)) lines = lines.map(l => (isLead(l) ? l : { ...l, depth: l.depth + 1 }))
   const top = Math.min(...lines.map(l => l.heading || Infinity))
   const typed = (line: Line) => {
     const task = line.task ?? (tasks ? { done: false } : null)
@@ -163,5 +168,6 @@ export function suggest(lines: Line[]): Mode {
   if (lines.length === 1) return 'one'
   const top = Math.min(...lines.map(l => l.heading || Infinity))
   if (top < Infinity) return lines.filter(l => l.heading === top).length > 1 ? 'many' : 'one'
+  if (hasLeads(lines)) return lines.filter(isLead).length > 1 ? 'many' : 'one'
   return lines.every(l => l.list === 'none' && !l.task && l.depth === 0) ? 'many' : 'one'
 }

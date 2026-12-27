@@ -14,7 +14,11 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
   const selected = useStore(c.selected)
   const bubbles = board.bubbles.filter(b => selected.has(b.id))
   const ids = bubbles.map(b => b.id)
-  useEffect(() => () => c.preview.set(null), [c])
+  useEffect(() => {
+    const last = [...c.selected.get()].at(-1)
+    if (last) c.revealBubble(last, 340)
+    return () => c.preview.set(null)
+  }, [c])
   const samples = useMemo(() => Object.fromEntries(SHAPES.map(s => [s, outline(s, 40, 14, 'sample').d])), [])
   if (!bubbles.length) return null
 
@@ -49,7 +53,7 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
         {ALIGNS.map(a => option(a, a === 'left' ? 'Align left' : 'Centre', same(b => b.style.align) === a, { style: { align: a } }, a === 'left' ? 'Left' : 'Centre', 'text-choice'))}
       </div></fieldset>
       <fieldset><legend>Sticker</legend><div className="row">
-        {option('no', 'No sticker', same(b => b.style.sticker) === '', { style: { sticker: '' } }, 'None', 'text-choice')}
+        {option('no', 'Sticker: None', same(b => b.style.sticker) === '', { style: { sticker: '' } }, 'None', 'text-choice')}
         {STICKERS.map(s => option(s, `Sticker ${s}`, same(b => b.style.sticker) === s, { style: { sticker: s } }, s, 'emoji'))}
       </div></fieldset>
       <footer><button type="button" onClick={() => c.session.act(doc => m.resetStyle(doc, ids))}>Reset style</button></footer>

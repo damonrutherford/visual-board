@@ -18,7 +18,7 @@ const secret = await readFile(`${DIR}/secret`, 'utf8').catch(async () => {
 })
 const db = await PGlite.create(`${DIR}/database`)
 const dbPort = Number(process.env.TRY_DB_PORT ?? 54329)
-const socket = new PGLiteSocketServer({ db, port: dbPort, host: '127.0.0.1', maxConnections: 1 })
+const socket = new PGLiteSocketServer({ db, port: dbPort, host: '127.0.0.1', maxConnections: 4 })
 await socket.start()
 const databaseUrl = `postgres://postgres@127.0.0.1:${dbPort}/postgres`
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 })

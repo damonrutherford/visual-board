@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import * as m from '../../shared/model'
 import { parseHtml, parseText, type Line } from '../../shared/paste'
 import type { Action, Shortcuts } from '../../shared/shortcuts'
@@ -87,9 +88,10 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
   }
   const addPlans = (plans: m.PlannedBubble[]) => {
     const spots = c.spots(plans.map(p => 60 + 28 * (p.items.length + Math.ceil((p.heading.runs ?? []).reduce((n, r) => n + r.text.length, 0) / 30))))
-    const ids = session.act((doc, me) => m.addPlanned(doc, me, plans, i => spots[i]!))
-    // Wait for the new bubbles to be measured before framing them.
-    requestAnimationFrame(() => requestAnimationFrame(() => { c.select(ids); if (ids.length === 1) c.revealBubble(ids[0]!); else c.fit() }))
+    // Drawn and measured at once. Waiting for a frame could interrupt someone who has already started typing.
+    const ids = flushSync(() => session.act((doc, me) => m.addPlanned(doc, me, plans, i => spots[i]!)))
+    c.select(ids)
+    if (ids.length === 1) c.revealBubble(ids[0]!); else c.fit()
   }
   const onPasteCanvas = (e: React.ClipboardEvent) => {
     if ((e.target as HTMLElement).closest('input, textarea, .ProseMirror, dialog')) return

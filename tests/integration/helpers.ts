@@ -28,12 +28,12 @@ export async function freshDatabase() {
   }
 }
 
-export async function start(databaseUrl: string, port: number, { dist, ...extra }: { dist?: string; smtpUrl?: string } = {}) {
+export async function start(databaseUrl: string, port: number, { dist, ...extra }: { dist?: string; smtpUrl?: string; rateLimit?: boolean; trustProxy?: boolean } = {}) {
   const pool = new pg.Pool({ connectionString: databaseUrl })
   await migrate(pool); await pool.end()
   const outbox = await mkdtemp(join(tmpdir(), 'vb-mail-'))
   const baseUrl = `http://localhost:${port}`
-  const server = await startServer({ databaseUrl, baseUrl, port, secret: 'x'.repeat(40), mailFrom: 'test@example.com', outbox, poolSize: 5, rateLimit: false, ...extra }, { dist })
+  const server = await startServer({ databaseUrl, baseUrl, port, secret: 'x'.repeat(40), mailFrom: 'test@example.com', outbox, poolSize: 5, rateLimit: false, trustProxy: false, ...extra }, { dist })
   return { ...server, baseUrl, mail: async () => Promise.all((await readdir(outbox)).sort().map(f => readFile(join(outbox, f), 'utf8'))) }
 }
 

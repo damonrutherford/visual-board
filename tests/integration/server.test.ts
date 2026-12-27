@@ -155,3 +155,18 @@ it('can undo and redo its migrations', async () => {
   await pool.end()
   await other.drop()
 })
+
+it('slows down password guessing, and a made-up address does not get around it', async () => {
+  const other = await freshDatabase()
+  for (const trustProxy of [false, true]) {
+    const s = await start(other.url, PORT + 600 + Number(trustProxy), { rateLimit: true, trustProxy })
+    const guess = async (forwarded: string) => (await person(s.baseUrl).call('POST', '/api/auth/sign-in/email', { email: 'a@example.com', password: 'wrong password' }, { 'x-forwarded-for': forwarded, 'x-visual-board-client-ip': forwarded })).status
+    const results: number[] = []
+    for (let i = 0; i < 6; i++) results.push(await guess(`198.51.100.${i}, 203.0.113.9`))
+    expect(results.slice(0, 3)).toEqual([401, 401, 401])
+    expect(results.at(-1)).toBe(429)
+    if (trustProxy) expect(await guess('198.51.100.1, 203.0.113.10')).toBe(401)
+    await s.stop()
+  }
+  await other.drop()
+})

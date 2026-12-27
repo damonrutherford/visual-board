@@ -1,3 +1,4 @@
+import { getConnInfo } from '@hono/node-server/conninfo'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
@@ -6,7 +7,7 @@ import { secureHeaders } from 'hono/secure-headers'
 import type pg from 'pg'
 import { RECOVERY_DAYS } from '../shared/model'
 import { cleanShortcuts } from '../shared/shortcuts'
-import type { Auth } from './auth'
+import { CLIENT_IP, type Auth } from './auth'
 import type { Config } from './config'
 import type { Live } from './live'
 
@@ -28,7 +29,12 @@ export function createApp({ config, pool, auth, live, dist }: { config: Config; 
     referrerPolicy: 'no-referrer',
   }))
   app.get('/healthz', async c => { await pool.query('select 1'); return c.text('ok') })
-  app.on(['GET', 'POST'], '/api/auth/*', c => auth.handler(c.req.raw))
+  app.on(['GET', 'POST'], '/api/auth/*', c => {
+    const headers = new Headers(c.req.raw.headers)
+    const forwarded = config.trustProxy ? headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() : undefined
+    headers.set(CLIENT_IP, forwarded || getConnInfo(c).remote.address || '0.0.0.0')
+    return auth.handler(new Request(c.req.raw, { headers }))
+  })
 
   const api = new Hono<{ Variables: { userId: string } }>()
   api.use(bodyLimit({ maxSize: 32 * 1024 }))

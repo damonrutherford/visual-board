@@ -1,6 +1,6 @@
 @font-face { font-family: Body; src: url(/fonts/SourceSans3.woff2); font-weight: 200 900 }
 @font-face { font-family: Body; src: url(/fonts/SourceSans3-Italic.woff2); font-weight: 200 900; font-style: italic }
-@font-face { font-family: Serif; src: url(/fonts/Lora.woff2); font-weight: 400 700 }
+@font-face { font-family: Lora; src: url(/fonts/Lora.woff2); font-weight: 400 700 }
 @font-face { font-family: Friendly; src: url(/fonts/Fredoka.woff2); font-weight: 300 700 }
 @font-face { font-family: Hand; src: url(/fonts/PatrickHand.woff2) }
 
@@ -55,6 +55,7 @@ dialog { border: 1px solid var(--line); border-radius: 10px; padding: 20px; widt
 dialog.wide { width: min(860px, 94vw) }
 dialog::backdrop { background: rgb(31 41 51 / .35) }
 dialog, dialog form { display: grid; gap: 14px }
+dialog { height: fit-content; align-content: start }
 dialog:not([open]) { display: none }
 dialog > header, .panel > header { display: flex; justify-content: space-between; align-items: center }
 dialog footer { display: flex; gap: 8px; justify-content: flex-end; align-items: center }
@@ -91,7 +92,7 @@ dialog footer > :first-child:not(button) { margin-right: auto }
 .item.section .text { font-weight: 700; padding-top: 6px }
 .item.done .text { color: var(--soft); text-decoration: line-through }
 .item.picked { background: #cfe2f7 }
-.item[data-look*=serif].heading .text, [data-font=serif] { font-family: Serif, serif }
+.item[data-look*=serif].heading .text, [data-font=serif] { font-family: Lora, serif }
 .item[data-look*=rounded].heading .text, [data-font=rounded] { font-family: Friendly, sans-serif }
 .item[data-look*=hand].heading .text { font-family: Hand, cursive; font-weight: 400; font-size: 26px }
 [data-font=hand] { font-family: Hand, cursive }

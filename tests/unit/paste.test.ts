@@ -45,4 +45,9 @@ describe('web and document content', () => {
     expect(lines[0]!.runs.some(r => r.marks?.link)).toBe(false)
   })
   it('can drop formatting', () => expect(plan(parseHtml('<p><b>x</b></p>'), { ...all, formatting: false })[0]!.heading.runs).toEqual([{ text: 'x' }]))
+  it('gives a list under a plain line to that line', () => {
+    const lines = parseText('Website\n- Homepage\n  - Fonts\nEvents\n1. Venue')
+    expect(suggest(lines)).toBe('many')
+    expect(shape(plan(lines, { ...all, mode: 'many' }))).toEqual([['Website', 'Homepage', '>Fonts'], ['Events', 'Venue']])
+  })
 })
