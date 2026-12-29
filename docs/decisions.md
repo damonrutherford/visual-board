@@ -41,3 +41,13 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - Each pasted item has at most one level of nesting below a line or section, as in the brief. Deeper levels are brought up to it.
 - A list straight under a plain line belongs to that line when pasting several bubbles.
 - Bubbles that grow, for example by changing shape, can overlap a neighbour. The board does not move other bubbles by itself.
+
+## 29 December 2026: a web version that needs no server
+
+- **Asked for by Damon:** open the app from a web address with nothing to download, and keep everything in GitHub, as Impromptu Studio does.
+- **My reading:** GitHub Pages serves files only, so this version has no accounts and saves boards in the browser. It uses the same canvas, model and tests. The server version stays, because Phase 2 sharing needs it.
+- `src/client/mode.ts` chooses the version when the app is built. `BoardLink` is the boundary: one link saves to the server, the other to the browser.
+- Each change is stored as its own record and never overwrites another, so two tabs cannot undo each other's work.
+- A backup file is included now, ahead of the exports planned for Beta 2, because clearing browser data would otherwise lose every board.
+- Opening a backup combines it with a board that is already there. It never replaces newer work.
+- **Open, for Damon:** whether the repository becomes public or moves to a paid plan. GitHub's free plan offers Pages only for public repositories.

@@ -6,6 +6,7 @@ import type { Action, Shortcuts } from '../../shared/shortcuts'
 import { textOf } from '../../shared/richtext'
 import { CATEGORY_COLOURS, CATEGORY_IDS } from '../../shared/styles'
 import { api, messageOf, type BoardInfo, type User } from '../api'
+import { WEB } from '../mode'
 import { useStore } from '../store'
 import { CaptureDialog } from '../ui/CaptureDialog'
 import { HelpDialog, shown } from '../ui/HelpDialog'
@@ -107,8 +108,8 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
     try { setName((await api.renameBoard(info.id, next)).name) } catch (error) { notify(messageOf(error)) }
   }
 
-  if (phase === 'refused') return <main className="centre"><h1>This board is no longer available</h1><p>It may have been deleted, or you may be signed out.</p><button className="primary" onClick={onLeave}>Go to your boards</button></main>
-  const status = { saved: 'Saved', saving: 'Saving…', offline: 'Offline. Keep this tab open' }[save]
+  if (phase === 'refused') return <main className="centre"><h1>This board is no longer available</h1><p>{WEB ? 'It has been deleted. You can restore it from your boards for 30 days.' : 'It may have been deleted, or you may be signed out.'}</p><button className="primary" onClick={onLeave}>Go to your boards</button></main>
+  const status = { saved: 'Saved', saving: 'Saving…', offline: 'Offline. Keep this tab open', failed: 'Not saved. Keep this tab open' }[save]
   const menuFor = open && typeof open === 'object' && 'menu' in open ? open.menu : null
   return (
     <div className="board" onPaste={onPasteCanvas}>
@@ -125,7 +126,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
         <button type="button" className="primary" disabled={!everReady} onClick={() => c.newBubble()}><Icon name="plus" /> New bubble</button>
       </header>
       <div className="stage">
-        {!everReady ? <div className="centre" role="status">{save === 'offline' ? 'Trying to reach the server…' : 'Opening your board…'}</div> : <>
+        {!everReady ? <div className="centre" role="status">{save === 'offline' ? 'Trying to reach the server…' : save === 'failed' ? 'This browser is not opening the board. Trying again…' : 'Opening your board…'}</div> : <>
           <Canvas c={c} hooks={hooks} shortcuts={shortcuts} onAction={onAction} onDelete={askDelete} />
           {!board.bubbles.length && <div className="empty"><h2>Start with a thought</h2><p>Double-click anywhere, press {shown(shortcuts.newBubble)}, or paste a list.</p></div>}
           {open !== 'style' && !menuFor && <BubbleBar c={c} onStyle={() => setOpen('style')} onDelete={askDelete} />}

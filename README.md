@@ -2,7 +2,22 @@
 
 A browser-based brainstorming board. PRODUCT_BRIEF.md says what it should become. Phase 1 (capture) is built: accounts, private boards, bubbles, the four item types, paste, categories, styles and undo.
 
-## Try it on your computer
+There are two versions, built from the same code:
+
+- **Web version:** opens from a web address with nothing to install and no sign-in. Boards are saved in the browser. It has no server, so it cannot share boards.
+- **Server version:** has accounts and a database. Sharing in Phase 2 builds on this one.
+
+## Web version
+
+`npm run build:web` makes it in `dist-web`. When `main` changes, `.github/workflows/web.yml` checks it and publishes it to GitHub Pages at https://damonrutherford.github.io/visual-board/.
+
+This needs two repository settings: GitHub Pages must be available (a public repository, or a plan that includes Pages for private ones), and Settings > Pages > Source must be **GitHub Actions**.
+
+Boards stay in the browser's own storage (IndexedDB) and are never sent anywhere. The page's security policy blocks it from contacting any server. Clearing site data deletes the boards. **Save a backup** on the boards page downloads all of them as one file, and **Open a backup** brings them into any browser. A board that is already there is combined with the backup, never replaced. The server version can save the same file, which is how boards move from it to the web version.
+
+To undo a release, revert the commit on `main`. Boards are not affected.
+
+## Try the server version on your computer
 
 You need [Node.js](https://nodejs.org) 22 or later. Nothing else has to be installed.
 
@@ -43,6 +58,7 @@ npm run typecheck
 npm run test:unit
 TEST_DATABASE_URL=postgres://… npm run test:integration
 npm run build && TEST_DATABASE_URL=postgres://… npm run test:browser
+npm run build:web && npm run test:web
 ```
 
 `TEST_DATABASE_URL` is a PostgreSQL server where the tests may create and delete databases named `vb_test_…`. Never point it at real data.
@@ -74,6 +90,7 @@ Deleted bubbles and boards can be restored in the app for 30 days.
 | `src/shared` | The board model, paste, shapes and styles, used by the browser and the tests |
 | `src/server` | Accounts, permissions, saving and live connections |
 | `src/client` | The interface |
+| `src/client/web` | Saving in the browser, for the web version |
 | `migrations` | Database changes, each with a way back |
 | `docs` | Decisions and test evidence |
 | `experiments` | Throwaway Phase 0 tests |

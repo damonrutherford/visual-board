@@ -6,14 +6,18 @@ import firefox from 'selenium-webdriver/firefox.js'
 export type Browser = 'chrome' | 'firefox' | 'webkit'
 const env = process.env
 
-export async function launch(name: Browser): Promise<WebDriver> {
+export async function launch(name: Browser, { downloads, profile }: { downloads?: string; profile?: string } = {}): Promise<WebDriver> {
   if (name === 'chrome') {
     const options = new chrome.Options().addArguments('--headless=new', '--no-sandbox', '--window-size=1400,900', '--lang=en-GB')
+    if (downloads) options.setUserPreferences({ 'download.default_directory': downloads })
+    if (profile) options.addArguments(`--user-data-dir=${profile}`)
     if (env.CHROME_BIN) options.setBinaryPath(env.CHROME_BIN)
     return new Builder().forBrowser('chrome').setChromeOptions(options as chrome.Options).setChromeService(new chrome.ServiceBuilder(env.CHROMEDRIVER)).build()
   }
   if (name === 'firefox') {
     const options = new firefox.Options().addArguments('-headless', '--width=1400', '--height=900')
+    if (downloads) options.setPreference('browser.download.folderList', 2).setPreference('browser.download.dir', downloads)
+    if (profile) options.addArguments('-profile', profile)
     if (env.FIREFOX_BIN) options.setBinary(env.FIREFOX_BIN)
     return new Builder().forBrowser('firefox').setFirefoxOptions(options).setFirefoxService(new firefox.ServiceBuilder(env.GECKODRIVER)).build()
   }
@@ -51,9 +55,10 @@ export class Page {
     const seen = [...root.querySelectorAll('button, [role^=menuitem], input, summary, a, label')].filter(e => e.checkVisibility()), text = e => (e.textContent ?? '').replace(/\\s+/g, ' ').trim()
     return seen.find(e => e.getAttribute('aria-label') === want || text(e) === want) ?? seen.find(e => text(e).startsWith(want) && e.matches('[role^=menuitem], label')) ?? null`
   async press(label: string) {
-    await this.until(`"${label}"`, () => this.js(this.find(label).replace('return', 'const f =') + '; return !!f && !f.disabled'))
-    const p = await this.js<{ x: number; y: number }>(this.find(label).replace('return', 'const f =') + `; f.scrollIntoView({ block: 'nearest' }); const r = f.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 }`)
-    await this.click(p.x, p.y)
+    // Found and measured in one step, because the page may redraw between two.
+    let p: { x: number; y: number } | null = null
+    await this.until(`"${label}"`, async () => (p = await this.js<{ x: number; y: number } | null>(this.find(label).replace('return', 'const f =') + `; if (!f || f.disabled) return null; f.scrollIntoView({ block: 'nearest' }); const r = f.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 }`)))
+    await this.click(p!.x, p!.y)
   }
   has = (label: string) => this.js<boolean>(this.find(label).replace('return', 'const f =') + '; return !!f')
   async click(x: number, y: number, times = 1) {

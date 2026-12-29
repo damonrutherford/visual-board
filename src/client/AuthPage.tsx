@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, messageOf } from './api'
+import { accounts, messageOf } from './api'
 
 type Mode = 'in' | 'up' | 'forgot' | 'reset'
 
@@ -13,13 +13,13 @@ export function AuthPage({ resetting, onDone }: { resetting: boolean; onDone: ()
     const password = form.get('password') as string
     setState({ busy: true })
     try {
-      if (mode === 'in') { await api.signIn(text('email'), password); onDone(); return }
+      if (mode === 'in') { await accounts.signIn(text('email'), password); onDone(); return }
       if (mode === 'up') {
-        if ((await api.signUp(text('name'), text('email'), password)).token) { onDone(); return }
+        if ((await accounts.signUp(text('name'), text('email'), password)).token) { onDone(); return }
         setMode('in'); setState({ note: 'Check your email for a link to confirm your address. Then sign in.' }); return
       }
-      if (mode === 'forgot') { await api.forgot(text('email')); setMode('in'); setState({ note: 'If that address has an account, a reset link is on its way.' }); return }
-      await api.reset(token ?? '', password)
+      if (mode === 'forgot') { await accounts.forgot(text('email')); setMode('in'); setState({ note: 'If that address has an account, a reset link is on its way.' }); return }
+      await accounts.reset(token ?? '', password)
       history.replaceState(null, '', '/reset')
       setMode('in'); setState({ note: 'Your password has changed. Sign in with the new one.' })
     } catch (error) { setState({ error: messageOf(error) }) }

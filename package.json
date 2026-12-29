@@ -10,13 +10,15 @@
     "try": "npm run build && node --import tsx src/server/try.ts",
     "dev": "node --env-file-if-exists=.env --import tsx src/server/dev.ts",
     "build": "vite build",
+    "build:web": "vite build --mode web --outDir dist-web",
     "start": "node --env-file-if-exists=.env --import tsx src/server/main.ts",
     "migrate": "node --env-file-if-exists=.env --import tsx src/server/migrate.ts",
     "lint": "eslint src tests/unit tests/integration tests/browser",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:browser": "node --import tsx tests/browser/run.ts"
+    "test:browser": "node --import tsx tests/browser/run.ts",
+    "test:web": "node --import tsx tests/browser/web.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
