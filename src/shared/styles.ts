@@ -1,9 +1,9 @@
-export const SHAPES = ['rounded', 'circle', 'drawn', 'cloud', 'burst', 'note', 'speech'] as const
+export const SHAPES = ['rounded', 'circle', 'oval', 'rectangle', 'diamond', 'hexagon', 'signpost', 'drawn', 'cloud', 'burst', 'note', 'speech'] as const
 export const OUTLINES = ['solid', 'dashed', 'double', 'thick', 'marker-fine', 'marker', 'marker-wide'] as const
 /** Pen widths of the outlines that look like a loop drawn with a marker pen. */
 export const MARKER_WIDTHS: Partial<Record<(typeof OUTLINES)[number], number>> = { 'marker-fine': 7, marker: 13, 'marker-wide': 21 }
 /** Shapes a marker pen follows. The others are circled from outside. */
-export const isTraced = (shape: Shape) => shape === 'rounded' || shape === 'drawn' || shape === 'circle'
+export const isTraced = (shape: Shape) => shape === 'rounded' || shape === 'drawn' || shape === 'circle' || shape === 'oval'
 export const FONTS = ['plain', 'serif', 'rounded', 'hand'] as const
 export const SIZES = ['small', 'medium', 'large'] as const
 export const ALIGNS = ['left', 'centre'] as const

@@ -21,10 +21,12 @@ describe.each(SHAPES)('%s outline', shape => {
         expect(inside(p, polygon), `${w}x${h} at ${p}`).toBe(true)
     }
   })
+  // Curves and slopes need more room to hold the corners of a long list.
+  const room: Partial<Record<string, number>> = { oval: 1.5, diamond: 2.1 }
   it('does not waste much space around long text', () => {
     const { polygon } = outline(shape, 420, 1200, 'x')
     const ys = polygon.map(p => p[1])
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1200 * 1.25)
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1200 * (room[shape] ?? 1.25))
   })
   it('stays the same between renders', () => expect(outline(shape, 200, 90, 'a').d).toBe(outline(shape, 200, 90, 'a').d))
 })
@@ -34,6 +36,12 @@ it('draws the circle shape as a true circle, whatever the text', () => {
     const far = outline('circle', w, h, 'c').polygon.map(([x, y]) => Math.hypot(x - w / 2, y - h / 2))
     expect(Math.max(...far) - Math.min(...far)).toBeLessThan(0.01)
   }
+})
+
+it('draws an oval that is wider than tall round short text, taller round a long list, and changes smoothly', () => {
+  const ratio = (w: number, h: number) => { const p = outline('oval', w, h, 'o').polygon; const [xs, ys] = [p.map(q => q[0]), p.map(q => q[1])]; return (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys)) }
+  expect(ratio(100, 100)).toBeGreaterThan(1.3); expect(ratio(100, 600)).toBeLessThan(0.5)
+  for (let h = 20; h < 900; h++) expect(Math.abs(ratio(200, h) - ratio(200, h + 1))).toBeLessThan(0.3)
 })
 
 describe.each(SHAPES)('marker pen round a %s bubble', shape => {

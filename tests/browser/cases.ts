@@ -114,8 +114,8 @@ export const cases: Case[] = [
     await p.press('One bubble'); await p.press('Add'); await p.until('40 lines', async () => (await p.lines())[0]?.length === 40); await sleep(200)
     await p.type('s'); await p.until('styles', () => p.has('Cloud'))
     let checks = 0
-    for (const shape of ['Rounded', 'Circle', 'Hand-drawn', 'Cloud', 'Burst', 'Sticky note', 'Speech bubble']) for (const size of ['Small text', 'Medium text', 'Large text']) {
-      await p.press(shape); await p.press(size); await p.press(checks % 2 ? 'Centre' : 'Align left'); await p.js(`document.activeElement.blur()`); await sleep(120)
+    for (const shape of ['Rounded', 'Circle', 'Oval', 'Rectangle', 'Diamond', 'Hexagon', 'Signpost', 'Hand-drawn', 'Cloud', 'Burst', 'Sticky note', 'Speech bubble']) for (const size of ['Small text', 'Medium text', 'Large text']) {
+      await p.press(shape); await p.press(size); await p.press(checks % 2 ? 'Centre heading' : 'Align left'); await p.js(`document.activeElement.blur()`); await sleep(120)
       const bad = await outside(p); checks++
       ok(`${shape}, ${size}: outside the outline: ${bad.slice(0, 4).join('; ')}`, !bad.length)
     }
@@ -283,6 +283,14 @@ cases.push(
     await p.reload(); same('After a reload', await faded(), ['Done', 'One', 'Two'])
     await pick(p, 'Done'); same('Selected', await faded(), []); await p.js(`document.activeElement.blur(); document.querySelector('.canvas').focus()`); await p.type(Key.ESCAPE); same('Let go', await faded(), ['Done', 'One', 'Two'])
     await tick('One'); same('Reopened', await faded(), [])
+  }],
+  ['text: every line starts on one straight left edge, in every shape, with the heading at the left or centred', async ({ p }) => {
+    await p.paste('# A heading that is long\nplain words\n- bullet\n- [ ] task\n- a much longer bullet that has to wrap on to a second row of the bubble\nlast'); await p.press('One bubble'); await p.press('Add'); await p.until('the bubble', async () => (await p.lines())[0]?.length === 6); await sleep(200); await p.type('s')
+    const edges = (skip: number) => p.js<number[]>(`const order = document.querySelector('.bubble').getAttribute('aria-owns').split(' ').slice(arguments[0]); return [...new Set(order.map(id => { const t = document.querySelector('#' + CSS.escape(id) + ' .text p'), r = document.createRange(); r.selectNodeContents(t); return Math.round(Math.min(...[...r.getClientRects()].map(q => q.left))) }))]`, skip)
+    for (const shape of ['Rounded', 'Circle', 'Oval', 'Diamond', 'Cloud']) {
+      await p.press(shape); await p.press('Align left'); await p.js(`document.activeElement.blur()`); await sleep(100); same(`${shape}: left edges, heading included`, (await edges(0)).length, 1)
+      await p.press('Centre heading'); await p.js(`document.activeElement.blur()`); await sleep(100); same(`${shape}: left edges under a centred heading`, (await edges(1)).length, 1); same(`${shape}: outside`, await outside(p), [])
+    }
   }],
   ['circle: text stays inside a circle with any outline, and it survives a reload', async ({ p }) => {
     await add(p, 'Plan'); await pick(p, 'Plan'); await p.type('s'); await p.press('Circle'); await p.press('Marker pen'); await p.js(`document.activeElement.blur()`); await sleep(100)
