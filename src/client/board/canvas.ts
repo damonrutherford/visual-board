@@ -5,7 +5,7 @@ import { arrange, clash, type Rect } from '../../shared/arrange'
 import { today, type Day } from '../../shared/dates'
 import { markerLoop, outline, PAD, type Point } from '../../shared/shapes'
 import { textOf } from '../../shared/richtext'
-import { MARKER_WIDTHS, type BubbleStyle, type CategoryId, type ColourId } from '../../shared/styles'
+import { groupColour, MARKER_WIDTHS, recolourPart, type BubbleStyle, type CategoryId, type ColourId, type Part } from '../../shared/styles'
 import { notify, notifyUndo } from '../ui/bits'
 import { Store } from '../store'
 import type { BoardSession } from './session'
@@ -13,7 +13,7 @@ import type { BoardSession } from './session'
 export interface View { x: number; y: number; z: number }
 export interface Box { x: number; y: number; w: number; h: number }
 type Caret = 'start' | 'end' | number | { x: number; edge: 'top' | 'bottom' }
-export interface Look { style?: Partial<BubbleStyle>; category?: CategoryId | null; colour?: ColourId | null }
+export interface Look { style?: Partial<BubbleStyle>; category?: CategoryId | null; /** A colour for the outline, the background or both. */ paint?: { part: Part; to: ColourId | 'white' | null } }
 
 const MIN_ZOOM = 0.2
 const MAX_ZOOM = 3
@@ -83,7 +83,7 @@ export class CanvasController {
   item = (id: string) => { for (const b of this.board.bubbles) { const item = b.items.find(i => i.id === id); if (item) return { bubble: b, item } } return null }
   lookOf(bubble: m.Bubble) {
     const preview = this.selected.get().has(bubble.id) ? this.preview.get() : null
-    return { style: { ...bubble.style, ...preview?.style }, category: preview?.category !== undefined ? preview.category : bubble.category, colour: preview?.colour !== undefined ? preview.colour : bubble.colour }
+    return { style: { ...bubble.style, ...preview?.style }, category: preview?.category !== undefined ? preview.category : bubble.category, ...(preview?.paint ? recolourPart(bubble, preview.paint.part, preview.paint.to) : { colour: bubble.colour, fill: bubble.fill }) }
   }
 
   // ---------- Elements and layout ----------
@@ -121,6 +121,7 @@ export class CanvasController {
     const pen = MARKER_WIDTHS[style.outline]
     const loop = pen ? markerLoop(style.shape, shape, w, h, id, pen) : null
     if (loop) for (const path of el.querySelectorAll('path[data-loop]')) path.setAttribute('d', loop.d)
+    if (loop) el.querySelector('path[data-inner]')?.setAttribute('d', loop.inner)
     const polygon = loop?.polygon ?? shape
     const edge = (pen ?? 0) / 2
     const xs = polygon.map(p => p[0])
@@ -132,17 +133,16 @@ export class CanvasController {
     const grip = el.querySelector<HTMLElement>('.grip')
     if (grip) grip.style.transform = `translate(${w / 2 - 22}px, ${top - 24}px)`
     const handle = el.querySelector<HTMLElement>('.handle')
-    if (handle) handle.style.transform = `translate(${left + box.w + 2}px, ${top + box.h - 26}px)`
+    if (handle) handle.style.transform = `translate(${style.shape === 'circle' ? left + box.w * 0.87 : left + box.w + 2}px, ${style.shape === 'circle' ? top + box.h * 0.87 : top + box.h - 26}px)`
     this.boxes.set(id, box)
     this.outlines.set(id, { points: polygon.map(p => [p[0] + bubble.x, p[1] + bubble.y]), edge })
   }
   layoutAll() { for (const b of this.board.bubbles) this.layout(b.id); this.laidOut() }
   // ---------- Keeping bubbles apart ----------
 
-  private colourKey(b: m.Bubble) { return b.colour ?? (b.category ? `category ${b.category}` : null) }
   private rects = (): Rect[] => this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [{ id: b.id, ...box }] : [] })
   private remember() {
-    this.seen = new Map(this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [[b.id, { ...box, key: this.colourKey(b) }]] : [] }))
+    this.seen = new Map(this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [[b.id, { ...box, key: groupColour(b) }]] : [] }))
   }
   /** Whether a style is being tried out that is not the bubble's own. Trying something never moves the neighbours. */
   private trying() {
@@ -153,7 +153,7 @@ export class CanvasController {
   /** Moves bubbles so that none overlap, as part of the change that caused it. Returns whether anything moved. */
   private makeRoom(change: { moved?: Set<string>; grown?: Set<string>; all?: boolean }): Map<string, { dx: number; dy: number }> {
     const { together } = this.board.settings
-    const keys = together ? new Map(this.board.bubbles.map(b => [b.id, this.colourKey(b)])) : null
+    const keys = together ? new Map(this.board.bubbles.map(b => [b.id, groupColour(b)])) : null
     const moves = arrange(this.rects(), { ...change, ...(keys ? { colourOf: (id: string) => keys.get(id) ?? null } : {}) })
     this.remember()
     if (!moves.size) return moves
@@ -176,7 +176,7 @@ export class CanvasController {
       if (!box) continue
       const was = this.seen.get(b.id)
       if (!was) { if (b.id === this.draft?.bubble) grown.add(b.id); else moved.add(b.id) }
-      else if (box.w > was.w + 0.5 || box.h > was.h + 0.5 || was.key !== this.colourKey(b)) grown.add(b.id)
+      else if (box.w > was.w + 0.5 || box.h > was.h + 0.5 || was.key !== groupColour(b)) grown.add(b.id)
       else if (Math.abs(box.x - was.x) > 0.5 || Math.abs(box.y - was.y) > 0.5) moved.add(b.id)
     }
     if (moved.size || grown.size) this.makeRoom({ moved, grown }); else this.remember()
@@ -363,6 +363,13 @@ export class CanvasController {
     view.focus()
     editor.commands.setTextSelection(pos)
     this.revealCaret()
+  }
+  /** Repeats lines just below, in the same bubble, and moves to the copy. */
+  duplicate(ids: string[]) {
+    const lines = ids.length > 1 || this.lines.get().size > 0
+    const made = this.session.act((doc, me) => m.duplicateLines(doc, me, ids))
+    if (!made.length) { notify('A heading cannot be duplicated. Use Copy to… to put it in another bubble.'); return }
+    if (lines) { this.lines.set(new Set(made)); this.root?.focus({ preventScroll: true }) } else this.edit(made[0]!)
   }
   /** Called when a line gains focus by any route, such as a click. */
   editorFocused(id: string) {

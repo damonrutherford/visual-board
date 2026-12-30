@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import { formatDay, formatRuns, MAX_WARN_DAYS, tidyDates, type Day } from './dates'
 import { keyBetween } from './order'
 import { appendRuns, fillBody, makeBody, runsOf, textOf, type Run } from './richtext'
-import { CATEGORY_IDS, DEFAULT_CATEGORY_NAMES, inPalette, isColour, PALETTE_IDS, readStyle, type BubbleStyle, type CategoryId, type ColourId, type PaletteId } from './styles'
+import { CATEGORY_IDS, DEFAULT_CATEGORY_NAMES, inPalette, isColour, isFill, PALETTE_IDS, readStyle, type BubbleStyle, type CategoryId, type ColourId, type Colours, type FillId, type PaletteId } from './styles'
 
 /** Version of the document layout. Raise it with any change that older code could not read. */
 export const SCHEMA_VERSION = 1
@@ -38,14 +38,14 @@ export interface Item {
   created: Stamp
   body: Y.XmlFragment
 }
-export interface Bubble { id: string; x: number; y: number; category: CategoryId | null; /** The bubble's own colour, or null to use its category's. */ colour: ColourId | null; style: BubbleStyle; items: Item[]; created: Stamp }
+export interface Bubble { id: string; x: number; y: number; category: CategoryId | null; /** The bubble's own colour, or null to use its category's. */ colour: ColourId | null; /** Its background, when that differs from the outline. */ fill: FillId | null; style: BubbleStyle; items: Item[]; created: Stamp }
 export const LINK_KINDS = ['arrow', 'both', 'line'] as const
 export type LinkKind = (typeof LINK_KINDS)[number]
 /** An arrow between two bubbles. It shows a relationship and nothing more. */
 export interface Link { id: string; from: string; to: string; kind: LinkKind }
 /** Choices that belong to the board, so everyone on it sees the same thing. */
-export interface Settings { /** Days before a date when it starts to stand out. */ warnDays: number; /** Keep bubbles of one colour beside each other. */ together: boolean; /** The colours on offer. */ palette: PaletteId }
-export const DEFAULT_SETTINGS: Settings = { warnDays: 3, together: false, palette: 'pastel' }
+export interface Settings { /** Days before a date when it starts to stand out. */ warnDays: number; /** Keep bubbles of one colour beside each other. */ together: boolean; /** Fade bubbles whose tasks are all done. */ fade: boolean; /** The colours on offer. */ palette: PaletteId }
+export const DEFAULT_SETTINGS: Settings = { warnDays: 3, together: false, fade: false, palette: 'pastel' }
 export interface Board { bubbles: Bubble[]; links: Link[]; settings: Settings; categories: Record<CategoryId, string>; deleted: { id: string; title: string; at: number }[] }
 
 type YMap = Y.Map<unknown>
@@ -131,7 +131,7 @@ function readSettings(doc: Y.Doc): Settings {
   const [days, palette] = [map.get('warnDays'), map.get('palette') as PaletteId]
   return {
     warnDays: typeof days === 'number' && Number.isInteger(days) && days >= 0 && days <= MAX_WARN_DAYS ? days : DEFAULT_SETTINGS.warnDays,
-    together: map.get('together') === true, palette: PALETTE_IDS.includes(palette) ? palette : DEFAULT_SETTINGS.palette,
+    together: map.get('together') === true, fade: map.get('fade') === true, palette: PALETTE_IDS.includes(palette) ? palette : DEFAULT_SETTINGS.palette,
   }
 }
 
@@ -146,10 +146,10 @@ export function readBoard(doc: Y.Doc): Board {
       return
     }
     const category = m.get('category') as CategoryId | undefined
-    const colour = m.get('colour')
+    const [colour, fill] = [m.get('colour'), m.get('fill')]
     board.bubbles.push({
       id, x: m.get('x') as number, y: m.get('y') as number, items, created: m.get('created') as Stamp,
-      category: category && CATEGORY_IDS.includes(category) ? category : null, colour: isColour(colour) ? colour : null, style: readStyle(Object.fromEntries(m.entries())),
+      category: category && CATEGORY_IDS.includes(category) ? category : null, colour: isColour(colour) ? colour : null, fill: isFill(fill) ? fill : null, style: readStyle(Object.fromEntries(m.entries())),
     })
   })
   // A steady order that does not depend on where bubbles sit or who created them first on the network.
@@ -180,6 +180,8 @@ function find(doc: Y.Doc, id: string) {
 }
 const siblings = (list: Item[], parent: string | null) => list.filter(i => i.kind !== 'heading' && i.parent === parent)
 export const descendants = (list: Item[], id: string): Item[] => list.filter(i => i.parent === id).flatMap(i => [i, ...descendants(list, i.id)])
+/** Every task is ticked off. A bubble that never had a task is not finished, so notes are left alone. */
+export const isFinished = ({ items }: Pick<Bubble, 'items'>) => items.some(i => i.type === 'task') && items.every(i => i.type !== 'task' || !!i.done)
 export const isEmptyBubble = (bubble: Bubble) => bubble.items.every(i => !textOf(i.body).trim())
 
 // ---------- Creating ----------
@@ -394,10 +396,10 @@ export function moveBubbles(doc: Y.Doc, places: { id: string; x: number; y: numb
 const eachBubble = (doc: Y.Doc, ids: string[], fn: (m: YMap) => void) => change(doc, () => ids.forEach(id => { const m = bubblesMap(doc).get(id); if (isLive(m)) fn(m) }))
 export const setCategory = (doc: Y.Doc, ids: string[], category: CategoryId | null) => eachBubble(doc, ids, m => { if (category) m.set('category', category); else m.delete('category') })
 export const setStyle = (doc: Y.Doc, ids: string[], style: Partial<BubbleStyle>) => eachBubble(doc, ids, m => Object.entries(style).forEach(([k, v]) => m.set(k, v)))
-export const resetStyle = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => ['shape', 'outline', 'font', 'size', 'align', 'sticker', 'colour'].forEach(k => m.delete(k)))
-export const setColour = (doc: Y.Doc, ids: string[], colour: ColourId | null) => eachBubble(doc, ids, m => { if (colour) m.set('colour', colour); else m.delete('colour') })
+export const resetStyle = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => ['shape', 'outline', 'font', 'size', 'align', 'sticker', 'colour', 'fill'].forEach(k => m.delete(k)))
+export const setColours = (doc: Y.Doc, ids: string[], next: Pick<Colours, 'colour' | 'fill'>) => eachBubble(doc, ids, m => { for (const key of ['colour', 'fill'] as const) if (next[key]) m.set(key, next[key]); else m.delete(key) })
 /** Gives every bubble the matching colour from one palette. Bubbles that looked alike still do. */
-export const recolour = (doc: Y.Doc, palette: PaletteId) => change(doc, () => { for (const b of readBoard(doc).bubbles) setColour(doc, [b.id], inPalette(palette, b)) })
+export const recolour = (doc: Y.Doc, palette: PaletteId) => change(doc, () => { for (const b of readBoard(doc).bubbles) setColours(doc, [b.id], inPalette(palette, b)) })
 export const deleteBubbles = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => m.set('deletedAt', Date.now()))
 export const restoreBubble = (doc: Y.Doc, id: string) => change(doc, () => { bubblesMap(doc).get(id)?.delete('deletedAt') })
 export const renameCategory = (doc: Y.Doc, id: CategoryId, name: string) => change(doc, () => { categoriesMap(doc).set(id, name.trim().slice(0, 40) || DEFAULT_CATEGORY_NAMES[id]) })
@@ -441,29 +443,44 @@ export function copyLine(doc: Y.Doc, by: Person, id: string, targets: CopyTarget
     const found = find(doc, id)
     if (!found) return []
     const { item, list } = found
-    interface Copy { spec: NewItem; under: Copy[] }
-    const copy = (i: Item): Copy => ({
-      spec: { kind: i.kind === 'heading' ? 'section' : i.kind, type: i.type, list: i.list, runs: runsOf(i.body) },
-      under: siblings(list, i.id).map(copy),
-    })
-    const root = copy(item)
+    const root = readCopy(list, item)
     const roots = [root]
-    if (item.kind === 'heading') for (const top of siblings(list, null)) (top.kind === 'section' ? roots : root.under).push(copy(top))
-    const now = Date.now()
-    const put = (c: Copy, bubble: string, parent: string | null, after: string | null): { id: string; order: string } => {
-      const order = keyBetween(after, null)
-      const made = putItem(doc, { bubble, parent, order }, by, c.spec, now)
-      let last: string | null = null
-      for (const child of c.under) last = put(child, bubble, made, last).order
-      return { id: made, order }
-    }
+    if (item.kind === 'heading') for (const top of siblings(list, null)) (top.kind === 'section' ? roots : root.under).push(readCopy(list, top))
     return targets.flatMap(({ bubble, section }) => {
       if (!isLive(bubblesMap(doc).get(bubble))) return []
       const there = itemsIn(doc, bubble)
       // A section cannot sit inside another, so it goes at the end of the bubble.
       const parent = root.spec.kind === 'item' && there.some(i => i.id === section && i.kind === 'section') ? section : null
       let last = siblings(there, parent).at(-1)?.order ?? null
-      return roots.map(c => { const made = put(c, bubble, parent, last); last = made.order; return made.id })
+      return roots.map(c => { const order = keyBetween(last, null); last = order; return putCopy(doc, by, c, { bubble, parent, order }) })
+    })
+  })
+}
+
+interface Copy { spec: NewItem; under: Copy[] }
+const readCopy = (list: Item[], i: Item): Copy => ({
+  spec: { kind: i.kind === 'heading' ? 'section' : i.kind, type: i.type, list: i.list, runs: runsOf(i.body) },
+  under: siblings(list, i.id).map(child => readCopy(list, child)),
+})
+function putCopy(doc: Y.Doc, by: Person, copy: Copy, place: { bubble: string; parent: string | null; order: string }): string {
+  const made = putItem(doc, place, by, copy.spec, Date.now())
+  let last: string | null = null
+  for (const child of copy.under) { last = keyBetween(last, null); putCopy(doc, by, child, { bubble: place.bubble, parent: made, order: last }) }
+  return made
+}
+
+/** Repeats lines of one bubble, with everything under them, straight after the last of them at the same level. Headings are left out. */
+export function duplicateLines(doc: Y.Doc, by: Person, ids: string[]): string[] {
+  return change(doc, () => {
+    const list = (ids[0] && find(doc, ids[0])?.list) || []
+    const under = new Set(ids.flatMap(id => descendants(list, id).map(i => i.id)))
+    // A line under another chosen line is copied along with it.
+    const roots = list.filter(i => ids.includes(i.id) && i.kind !== 'heading' && !under.has(i.id))
+    return [...new Set(roots.map(i => i.parent))].flatMap(parent => {
+      const [group, peers] = [roots.filter(i => i.parent === parent), siblings(list, parent)]
+      const next = peers[peers.indexOf(group.at(-1)!) + 1]?.order ?? null
+      let last = group.at(-1)!.order
+      return group.map(i => { last = keyBetween(last, next); return putCopy(doc, by, readCopy(list, i), { bubble: i.bubble, parent, order: last }) })
     })
   })
 }

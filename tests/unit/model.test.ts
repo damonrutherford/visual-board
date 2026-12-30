@@ -145,6 +145,17 @@ describe('styles', () => {
   })
 })
 
+describe('finished bubbles', () => {
+  const finished = (...lines: Parameters<typeof setup>) => m.isFinished(m.readBoard(setup(...lines).doc).bubbles[0]!)
+  const task = (done: boolean) => ({ ...line('t', 1), type: 'task' as const, done })
+  it('have tasks, all of them ticked', () => {
+    expect(finished(task(true), line('note'), task(true))).toBe(true)
+    expect(finished(task(true), task(false))).toBe(false)
+    expect(finished(line('only a note'))).toBe(false)
+    expect(finished()).toBe(false)
+  })
+})
+
 describe('copying lines', () => {
   const two = () => {
     const a = setup(line('Task list', 0, 'section'), { ...line('Call Priya', 1), type: 'task', done: true }, line('about hours', 2))
@@ -163,6 +174,18 @@ describe('copying lines', () => {
     expect(copies.map(i => [i.type, i.done])).toEqual([['task', null], ['task', null]])
     undo.undo()
     expect(show(doc, b)).toEqual(['Other', 'first', '#Later', '>old'])
+  })
+  it('duplicates lines in place, with what is under them, in one undo', () => {
+    const { doc, bubble, b } = two()
+    const undo = undoFor(doc)
+    const [made] = m.duplicateLines(doc, me, [id(doc, 'Call Priya')])
+    expect(show(doc, bubble)).toEqual(['Title', '#Task list', '>Call Priya', '>>about hours', '>Call Priya', '>>about hours'])
+    expect(m.itemsIn(doc, bubble).find(i => i.id === made)).toMatchObject({ type: 'task', done: null })
+    undo.undo(); expect(show(doc, bubble)).toHaveLength(4)
+    // Chosen together, a line and its section are copied once, before whatever comes next.
+    m.duplicateLines(doc, me, [id(doc, 'first')]); expect(show(doc, b)).toEqual(['Other', 'first', 'first', '#Later', '>old'])
+    m.duplicateLines(doc, me, [id(doc, 'Later'), id(doc, 'old')]); expect(show(doc, b)).toEqual(['Other', 'first', 'first', '#Later', '>old', '#Later', '>old'])
+    expect(m.duplicateLines(doc, me, [m.itemsIn(doc, b)[0]!.id])).toEqual([])
   })
   it('copies sections and whole bubbles without nesting sections', () => {
     const { doc, bubble, b } = two()
@@ -202,9 +225,9 @@ describe('dates in lines', () => {
 describe('colours and settings', () => {
   it('fall back safely when unknown', () => {
     const { doc, bubble } = setup()
-    m.setColour(doc, [bubble], 'pastel-3'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe('pastel-3')
+    m.setColours(doc, [bubble], { colour: 'pastel-3', fill: 'white' }); expect(m.readBoard(doc).bubbles[0]!).toMatchObject({ colour: 'pastel-3', fill: 'white' })
     m.recolour(doc, 'ocean'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe('ocean-3')
-    m.setColour(doc, [bubble], 'pastel-99'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe(null)
+    m.setColours(doc, [bubble], { colour: 'pastel-99', fill: 'pastel-99' }); expect(m.readBoard(doc).bubbles[0]!).toMatchObject({ colour: null, fill: null })
     m.settingsMap(doc).set('warnDays', -4); m.settingsMap(doc).set('palette', 'neon')
     expect(m.readBoard(doc).settings).toEqual(m.DEFAULT_SETTINGS)
   })

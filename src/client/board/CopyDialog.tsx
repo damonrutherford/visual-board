@@ -18,12 +18,12 @@ export function CopyDialog({ c, id, onClose }: { c: CanvasController; id: string
   const { item, bubble: source } = found
   const whole = item.kind === 'heading'
   const lines = whole ? source.items.length - 1 : m.descendants(source.items, id).length
-  // A section cannot go inside another section, so only bubbles are offered for one.
-  const places = board.bubbles.filter(b => !whole || b.id !== source.id).map(b => ({
-    bubble: b, own: b.id === source.id, sections: item.kind === 'item' ? b.items.filter(i => i.kind === 'section') : [],
+  // Duplicate repeats a line in its own bubble. A section cannot go inside another section, so only bubbles are offered for one.
+  const places = board.bubbles.filter(b => b.id !== source.id).map(b => ({
+    bubble: b, sections: item.kind === 'item' ? b.items.filter(i => i.kind === 'section') : [],
   })).filter(p => [p.bubble.items[0], ...p.sections].some(i => title(i).toLowerCase().includes(filter.trim().toLowerCase())))
   const toggle = (t: m.CopyTarget) => { const next = new Map(chosen); if (!next.delete(key(t))) next.set(key(t), t); setChosen(next) }
-  const others = places.filter(p => !p.own).map(p => ({ bubble: p.bubble.id, section: null }))
+  const others = places.map(p => ({ bubble: p.bubble.id, section: null }))
   const all = others.length > 0 && others.every(t => chosen.has(key(t)))
   const n = chosen.size
   const copy = () => {
@@ -39,8 +39,8 @@ export function CopyDialog({ c, id, onClose }: { c: CanvasController; id: string
       {places.length ? <div className="copy-list" role="group" aria-label="Copy to">
         {others.length > 1 && <label><input type="checkbox" checked={all} onChange={() => { const next = new Map(chosen); others.forEach(t => (all ? next.delete(key(t)) : next.set(key(t), t))); setChosen(next) }} /> <b>{filter.trim() ? 'All of these bubbles' : 'All other bubbles'}</b></label>}
         {places.map(p => <div key={p.bubble.id}>
-          {box({ bubble: p.bubble.id, section: null }, title(p.bubble.items[0]) + (p.own ? ' (this bubble)' : ''))}
-          {p.sections.filter(s => s.id !== id).map(s => box({ bubble: p.bubble.id, section: s.id }, title(s), 'inner'))}
+          {box({ bubble: p.bubble.id, section: null }, title(p.bubble.items[0]))}
+          {p.sections.map(s => box({ bubble: p.bubble.id, section: s.id }, title(s), 'inner'))}
         </div>)}
       </div> : <p className="muted">{filter ? 'No bubble matches that.' : 'There is no other bubble to copy to yet.'}</p>}
       <footer><button type="button" onClick={onClose}>Cancel</button><button type="button" className="primary" disabled={!n} onClick={copy}>{n > 1 ? `Copy to ${n} places` : 'Copy'}</button></footer>

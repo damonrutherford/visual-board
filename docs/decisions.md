@@ -75,3 +75,23 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - Moving a bubble by keyboard steps over whatever is in the way.
 - Arrows are drawn behind bubbles so they never cover words. Deleting a bubble hides its arrows, and restoring it brings them back.
 - New information is stored beside the old in the same document format, so existing boards and backups open unchanged.
+
+## 30 December 2026: outline and background coloured separately
+
+- **Asked for by Damon:** choose the colour of the bubble and of its background independently. Read as the outline and the fill inside it, not the board behind the bubbles.
+- The Style panel offers Both, Outline only and Background only. Colouring one part leaves the other exactly as it looked. White is offered for the background.
+- A background is stored only when it differs from the outline, so bubbles coloured earlier look the same.
+- "Keep bubbles of the same colour together" goes by the background, because that is the colour people see most. A white bubble goes by its outline.
+
+## 30 December 2026: circles, duplicating lines and removing arrows
+
+- **Asked for by Damon:** a circular shape, no copying to the bubble a line comes from, duplicating within a bubble, and a way to find how to remove an arrow.
+- Circle is always a true circle that holds all the text, so a long list makes a very large one. It does not turn into an oval.
+- "Copy to…" lists other bubbles only. **Duplicate** (Ctrl or ⌘ + D) repeats a line, with what is under it, straight below, in one undo. Copies of tasks start unticked, as with "Copy to…".
+- Arrows can be removed from the bar beside a selected bubble as well as from the arrow. With one bubble selected this covers every arrow touching it, and with several only the arrows between them.
+
+## 30 December 2026: fading finished bubbles
+
+- **Asked for by Damon:** fade out a bubble that has no active actions. Read as every task in it being ticked. Bubbles that never had a task do not fade. Whether plain notes should fade too is **open, for Damon**. The rule is one line, `isFinished` in `src/shared/model.ts`.
+- It is a board setting, off to begin with, and only changes how a bubble looks. Open questions and undecided decisions do not count as tasks.
+- A selected bubble returns to full strength. Faded text is below the usual contrast standard on purpose, so select the bubble to read it comfortably.

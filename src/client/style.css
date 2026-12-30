@@ -99,6 +99,8 @@ dialog footer > :first-child:not(button) { margin-right: auto }
 .links g.on .stroke { stroke-width: 4.5 }
 .links g:focus-visible .reach { stroke: rgb(224 138 0 / .45) }
 
+.bubble, .item { transition: opacity .2s } .faded { opacity: .4 }
+@media (prefers-reduced-motion: reduce) { .bubble, .item { transition: none } }
 .item { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; width: max-content; max-width: 320px; font-size: 17px; line-height: 1.4; cursor: text }
 .item.broad { max-width: 460px }
 .item .content { min-width: 0; flex: 1 }
@@ -164,6 +166,7 @@ button.under.quiet { display: block }
 .choice.named:has(> :only-child)::after { content: 'None' }
 div.colours { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin: 7px 0 } .colours .choice { min-width: 0; padding: 0 }
 .colours .swatch { width: 22px; height: 22px }
+.parts { margin-bottom: 7px } .parts .choice { flex: 1 }
 .palettes .choice { flex-direction: column; gap: 2px; align-items: stretch; width: calc((100% - 10px) / 3); text-align: center }
 .strip { display: flex; height: 10px; border-radius: 3px; overflow: hidden; border: 1px solid var(--line) } .strip i { flex: 1 }
 .setting { display: grid; gap: 3px } .setting input[type=number] { width: 80px }

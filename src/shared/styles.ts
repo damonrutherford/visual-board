@@ -1,7 +1,9 @@
-export const SHAPES = ['rounded', 'drawn', 'cloud', 'burst', 'note', 'speech'] as const
+export const SHAPES = ['rounded', 'circle', 'drawn', 'cloud', 'burst', 'note', 'speech'] as const
 export const OUTLINES = ['solid', 'dashed', 'double', 'thick', 'marker-fine', 'marker', 'marker-wide'] as const
 /** Pen widths of the outlines that look like a loop drawn with a marker pen. */
 export const MARKER_WIDTHS: Partial<Record<(typeof OUTLINES)[number], number>> = { 'marker-fine': 7, marker: 13, 'marker-wide': 21 }
+/** Shapes a marker pen follows. The others are circled from outside. */
+export const isTraced = (shape: Shape) => shape === 'rounded' || shape === 'drawn' || shape === 'circle'
 export const FONTS = ['plain', 'serif', 'rounded', 'hand'] as const
 export const SIZES = ['small', 'medium', 'large'] as const
 export const ALIGNS = ['left', 'centre'] as const
@@ -74,17 +76,46 @@ const COLOUR_IDS = new Set<string>(PALETTE_IDS.flatMap(coloursIn))
 export const isColour = (value: unknown): value is ColourId => typeof value === 'string' && COLOUR_IDS.has(value)
 const split = (colour: ColourId) => { const [palette, slot] = colour.split('-') as [PaletteId, string]; return { palette, slot: Number(slot) } }
 export const colourName = (colour: ColourId) => { const { palette, slot } = split(colour); return `${PALETTES[palette].name} ${PALETTES[palette].hues[slot]}` }
-/** The matching colour in another palette. */
-export const inPalette = (palette: PaletteId, look: { colour: ColourId | null; category: CategoryId | null }): ColourId =>
-  `${palette}-${look.colour ? split(look.colour).slot : look.category ? SLOT_OF_CATEGORY[look.category] : SLOT_OF_NONE}`
+/** A background of its own: a palette colour, white, or the category's while the outline has another colour. */
+export type FillId = ColourId | 'white' | 'category'
+export const isFill = (value: unknown): value is FillId => value === 'white' || value === 'category' || isColour(value)
+/** What a bubble is coloured with. `colour` paints the outline, and the background too unless `fill` says otherwise. */
+export interface Colours { colour: ColourId | null; fill: FillId | null; category: CategoryId | null }
 
-/** The colours to draw a bubble in. Its own colour comes before its category's. The label keeps the category's ink. */
-export function paint(look: { colour: ColourId | null; category: CategoryId | null }): { line: string; fill: string; tag: string } {
+export const PARTS = ['both', 'outline', 'background'] as const
+export type Part = (typeof PARTS)[number]
+/** Colours one part of a bubble and leaves the other looking exactly as it did. Null goes back to the category's colour. */
+export function recolourPart(look: Colours, part: Part, to: ColourId | 'white' | null): Pick<Colours, 'colour' | 'fill'> {
+  const colour = to === 'white' ? look.colour : to
+  if (part === 'both') return { colour, fill: null }
+  const line = part === 'outline' ? colour : look.colour
+  const fill: FillId = part === 'outline' ? look.fill ?? look.colour ?? 'category' : to ?? 'category'
+  // Matching parts are kept as one colour, so that they go on following the category together.
+  return { colour: line, fill: fill === (line ?? 'category') ? null : fill }
+}
+
+const slotFor = (colour: ColourId | null, category: CategoryId | null) => (colour ? split(colour).slot : category ? SLOT_OF_CATEGORY[category] : SLOT_OF_NONE)
+/** The matching colours in another palette. White stays white. */
+export function inPalette(palette: PaletteId, look: Colours): Pick<Colours, 'colour' | 'fill'> {
+  const { fill } = look
+  return { colour: `${palette}-${slotFor(look.colour, look.category)}`, fill: fill === null || fill === 'white' ? fill : `${palette}-${slotFor(fill === 'category' ? null : fill, look.category)}` }
+}
+
+/** The colours to draw a bubble in. Its own colours come before its category's. The label keeps the category's ink. */
+export function paint(look: Colours): { line: string; fill: string; tag: string; /** The background is a palette colour, which may be a strong one. */ tinted: boolean } {
   const base = look.category ? CATEGORY_COLOURS[look.category] : NO_CATEGORY
-  if (!look.colour) return { line: base.ink, fill: base.fill, tag: base.ink }
-  const { palette, slot } = split(look.colour)
-  const [line, fill] = PALETTES[palette].colours[slot]!
-  return { line, fill, tag: base.ink }
+  const pair = (id: ColourId) => { const { palette, slot } = split(id); return PALETTES[palette].colours[slot]! }
+  const back = look.fill ?? look.colour ?? 'category'
+  return {
+    line: look.colour ? pair(look.colour)[0] : base.ink, tag: base.ink,
+    fill: back === 'white' ? '#ffffff' : back === 'category' ? base.fill : pair(back)[1], tinted: back !== 'white' && back !== 'category',
+  }
+}
+/** What counts as the same colour when colours are kept together: the background, or the outline of a white bubble. */
+export function groupColour(look: Colours): string | null {
+  const category = look.category && `category ${look.category}`
+  const back = look.fill ?? look.colour ?? 'category'
+  return back === 'category' ? category : back === 'white' ? look.colour ?? category : back
 }
 
 /** Colours for selected words. All reach 4.5:1 on every fill above. */

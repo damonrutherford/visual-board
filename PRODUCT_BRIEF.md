@@ -26,7 +26,7 @@ Let people change how a bubble looks, from plain to playful. A new bubble uses t
 
 | Option | Choices |
 | --- | --- |
-| Shape | Rounded, hand-drawn, cloud, burst, sticky note, speech bubble |
+| Shape | Rounded, circle, hand-drawn, cloud, burst, sticky note, speech bubble |
 | Colour | The category's, or one from a palette: Pastel, Fluoro, Bold, Earthy, Ocean or Greyscale |
 | Outline | Solid, dashed, double, thick, and a marker pen in three widths whose ends cross |
 | Fill | Plain, tinted, dots, stripes |
@@ -36,7 +36,7 @@ Let people change how a bubble looks, from plain to playful. A new bubble uses t
 | Sticker | One emoji on the corner |
 
 - **Shared:** a bubble's style is board content. Everyone sees it, editors change it, and undo covers it. A theme stays personal and sets the look only where a bubble has no style of its own.
-- **Colour is a free choice:** a bubble takes its category's colour until it is given its own. The category stays as a named label, so sorting and filtering by category must use the label, never the colour. Choosing a palette changes the colours on offer; a separate button recolours the board. Text colour applies to selected words only.
+- **Colour is a free choice:** a bubble takes its category's colour until it is given its own. The category stays as a named label, so sorting and filtering by category must use the label, never the colour. The outline and the background can be coloured together or separately, and the background can be white. Choosing a palette changes the colours on offer; a separate button recolours the board. Text colour applies to selected words only.
 - **Reserved signals:** strikethrough is kept for completed tasks. Warning icons, priority flags and the progress stroke look the same on every shape. Stickers carry no meaning and cannot cover them.
 - **Plain view:** a personal setting hides fonts, patterns, stickers and shapes without moving anything.
 - **Fit:** every shape grows outwards from its text and never clips it. Changing shape or size keeps the text where it is.
@@ -76,11 +76,11 @@ Measure wrapped content at a readable size. Draw an organic ring that grows from
 
 When a bubble becomes unwieldy, fold completed sections first, then resolved questions, then long background notes. Show hidden counts and expand controls. Preserve active edits, pinned-open sections and urgent information. Offer Split and Expand all. Give the user control over automatic collapse. At distant zoom show titles, progress and urgency, then reveal sections and details as space permits.
 
-Bubbles never overlap. A dropped bubble slides to the nearest free space, and a growing one moves its neighbours just enough. A board setting keeps bubbles of one colour together. Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in the bubble's own font and size, or the default font where none is set. Personal fonts and Plain view change only the local drawing. Use a local overlay for temporary expansion.
+Bubbles never overlap. A dropped bubble slides to the nearest free space, and a growing one moves its neighbours just enough. A board setting keeps bubbles of one background colour together, and another fades bubbles whose tasks are all done. Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in the bubble's own font and size, or the default font where none is set. Personal fonts and Plain view change only the local drawing. Use a local overlay for temporary expansion.
 
 Multi-select and move bubbles together, preserving offsets. Offer group and ungroup for repeated moves. Treat groups as movement aids only. No named areas, coloured containers or nested boards. If a group contains pinned members, explain the constraint before moving.
 
-Copy a line, with its sub-items, to one or several bubbles or sections from the line menu. Copied tasks start unticked.
+Copy a line, with its sub-items, to one or several other bubbles or their sections from the line menu. Duplicate repeats a line within its own bubble. Copied tasks start unticked.
 
 Start connectors as one-way arrows. Allow reversing direction, changing to a plain line or double-headed arrow and changing line style. Keep endpoints attached as bubbles move or resize. An arrow conveys a relationship only. It creates no scheduling constraint.
 

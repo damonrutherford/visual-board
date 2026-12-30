@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as m from '../../shared/model'
 import { keyName, type Action, type Shortcuts } from '../../shared/shortcuts'
-import { MARKER_WIDTHS, paint } from '../../shared/styles'
+import { groupColour, isTraced, MARKER_WIDTHS, paint, type Colours } from '../../shared/styles'
 import { Icon, notify } from '../ui/bits'
 import { useStore } from '../store'
 import type { CanvasController } from './canvas'
@@ -9,7 +9,7 @@ import { linesToClipboard, type Hooks } from './editor'
 import { ItemView } from './ItemView'
 import { Links } from './Links'
 
-const lookKey = ({ style: s, colour }: Pick<m.Bubble, 'style' | 'colour'>) => `${s.font} ${s.size} ${s.align}${colour ? ' tinted' : ''}`
+const lookKey = ({ style: s, ...colours }: Colours & Pick<m.Bubble, 'style'>) => `${s.font} ${s.size} ${s.align}${paint(colours).tinted ? ' tinted' : ''}`
 const LONG = 14
 
 export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasController; hooks: Hooks; shortcuts: Shortcuts; onAction: (a: Action) => void; onDelete: () => void }) {
@@ -44,6 +44,9 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
   const bubbles = useMemo(() => board.bubbles.map((bubble, rank) => ({ bubble, rank })).sort((a, b) => (a.bubble.id < b.bubble.id ? -1 : 1)), [board])
   const zOf = (id: string, rank: number) => (selected.has(id) ? 2 * (rank + board.bubbles.length) : 2 * rank) + 1
 
+  // A selected bubble is always at full strength, so that it can be read and changed.
+  const faded = (b: m.Bubble) => board.settings.fade && !selected.has(b.id) && m.isFinished(b)
+
   /** Follows the pointer until it is released, wherever it goes. */
   const track = (move: (e: PointerEvent) => void, end: (e: PointerEvent | null) => void) => {
     const up = (e: PointerEvent) => { stop(); end(e.type === 'pointerup' ? e : null) }
@@ -68,7 +71,7 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
       else c.session.undo.lastChange = Date.now()
       m.moveBubbles(c.session.doc, from.map(f => ({ id: f.id, x: f.x + dx, y: f.y + dy })))
     }, end => {
-      if (moved && c.endDrag(end ? from.map(f => f.id) : []) && c.board.settings.together && from.some(f => c.bubble(f.id)?.colour ?? c.bubble(f.id)?.category)) notify('Kept beside its colour. You can change this in Board settings.')
+      if (moved && c.endDrag(end ? from.map(f => f.id) : []) && c.board.settings.together && from.some(f => { const b = c.bubble(f.id); return b && groupColour(b) })) notify('Kept beside its colour. You can change this in Board settings.')
       if (moved) c.session.undo.stopCapturing()
       if (moved && !end) c.session.undo.undo()
       if (!moved && !extend && now.size > 1) c.select([id])
@@ -196,7 +199,8 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
     }
     const picked = pickedItems()
     if (picked.length) {
-      if (key === 'escape') { done(); c.edit(picked[0]!.id) }
+      if (mod && key === 'd') { done(); c.duplicate(picked.map(i => i.id)) }
+      else if (key === 'escape') { done(); c.edit(picked[0]!.id) }
       else if (key === 'delete' || key === 'backspace') { done(); removeLines() }
       else if (key === 'tab') { done(); c.session.act(doc => { for (const i of e.shiftKey ? [...picked].reverse() : picked) (e.shiftKey ? m.outdent : m.indent)(doc, i.id) }) }
       else if (e.shiftKey && (key === 'arrowdown' || key === 'arrowup')) {
@@ -239,9 +243,9 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
     >
       <div className="world">
         <Links c={c} />
-        {bubbles.map(({ bubble, rank }) => <BubbleView key={bubble.id} bubble={bubble} z={zOf(bubble.id, rank) - 1} on={selected.has(bubble.id)} c={c} name={board.categories} />)}
+        {bubbles.map(({ bubble, rank }) => <BubbleView key={bubble.id} bubble={bubble} z={zOf(bubble.id, rank) - 1} on={selected.has(bubble.id)} faded={faded(bubble)} c={c} name={board.categories} />)}
         {items.map(({ item, bubble, rank }) => (
-          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} c={c} hooks={hooks} />
+          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} faded={faded(bubble)} c={c} hooks={hooks} />
         ))}
       </div>
       {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
@@ -255,21 +259,23 @@ function nearestTo(c: CanvasController) {
   return [...c.boxes.keys()].sort((a, b) => distance(a) - distance(b))[0]
 }
 
-function BubbleView({ bubble, z, on, c, name }: { bubble: m.Bubble; z: number; on: boolean; c: CanvasController; name: m.Board['categories'] }) {
+function BubbleView({ bubble, z, on, faded, c, name }: { bubble: m.Bubble; z: number; on: boolean; faded: boolean; c: CanvasController; name: m.Board['categories'] }) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => c.attachBubble(bubble.id, el.current!), [c, bubble.id])
-  const { style, category, colour } = c.lookOf(bubble)
-  const { line: ink, fill, tag } = paint({ category, colour })
+  const look = c.lookOf(bubble)
+  const { style, category } = look
+  const { line: ink, fill, tag } = paint(look)
   const pen = MARKER_WIDTHS[style.outline]
   const thick = style.outline === 'thick' ? 5 : 2.5
   const heading = bubble.items[0]
   return (
-    <div ref={el} className={`bubble${on ? ' on' : ''}`} data-bubble-id={bubble.id} tabIndex={-1} role="group" aria-roledescription="bubble" aria-labelledby={heading ? `item-${heading.id}` : undefined} aria-owns={bubble.items.map(i => `item-${i.id}`).join(' ')} style={{ zIndex: z }}>
+    <div ref={el} className={`bubble${on ? ' on' : ''}${faded ? ' faded' : ''}`} data-bubble-id={bubble.id} tabIndex={-1} role="group" aria-roledescription="bubble" aria-labelledby={heading ? `item-${heading.id}` : undefined} aria-owns={bubble.items.map(i => `item-${i.id}`).join(' ')} style={{ zIndex: z }}>
       <svg width="1" height="1" aria-hidden="true" data-ring-of={bubble.id}>
         {on && (pen ? <path data-loop className="halo" strokeLinecap="round" style={{ strokeWidth: pen + 10 }} /> : <path data-ring className="halo" />)}
         <path data-ring fill={fill} stroke={pen ? 'none' : ink} strokeWidth={style.outline === 'double' ? 7 : thick} strokeDasharray={style.outline === 'dashed' ? '10 7' : undefined} strokeLinejoin="round" />
         {style.outline === 'double' && <path data-ring fill="none" stroke={fill} strokeWidth="2.6" strokeLinejoin="round" pointerEvents="none" />}
-        {pen && <path data-loop fill={style.shape === 'rounded' || style.shape === 'drawn' ? fill : 'none'} stroke={ink} strokeWidth={pen} strokeLinecap="round" strokeLinejoin="round" />}
+        {pen && isTraced(style.shape) && <path data-inner fill={fill} />}
+        {pen && <path data-loop fill="none" stroke={ink} strokeWidth={pen} strokeLinecap="round" strokeLinejoin="round" />}
       </svg>
       {category && <span className="tag" style={{ color: tag, borderColor: tag }}>{name[category]}</span>}
       {style.sticker && <span className="sticker" aria-hidden="true">{style.sticker}</span>}

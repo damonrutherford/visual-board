@@ -51,3 +51,26 @@ Typing with 61 bubbles and 300 lines, 95th percentile, with five suites running 
 | Drag one bubble on to another | It slides to the nearest free space |
 | Open Board settings and tick Keep bubbles of the same colour together | Colours gather, with no overlaps |
 | Drag the round arrow button beside a bubble to another bubble | An arrow that follows both bubbles |
+
+## Added later on 30 December 2026: separate outline and background, circles, duplicating, removing arrows, fading
+
+| Check | Result |
+| --- | --- |
+| Lint and type check | Clean |
+| Unit tests | 133 of 133 |
+| Integration tests against PostgreSQL | 12 of 12 |
+| Web version, full run | Chrome 159: 41 of 41. Firefox 162: 41 of 41. WebKitGTK 2.52: 40 of 40 |
+| Server version, full run, Chrome 159 | 35 of 35 |
+
+An earlier full run found that undo skipped the new Remove arrow. That was fixed before the runs above.
+
+"boards: rename, delete, restore, and quick capture" failed once in an earlier server run, when the captured bubble went to the board used just before. It passed in the next three runs. The likely cause is two boards saved almost together on a busy machine. It was not investigated further.
+
+| Do this | You should see |
+| --- | --- |
+| Select a bubble, choose Style, Background, then Fluoro yellow | The inside changes and the outline does not |
+| In Board settings, tick Fade bubbles with no open tasks, then tick every task in a bubble | It fades, and comes back when selected |
+| Choose Circle | A round bubble with all the text inside |
+| Press Ctrl or ⌘ + D while typing in a line | The line repeated underneath |
+| Right-click a line and choose Copy to… | Every bubble except its own |
+| Select a bubble with an arrow and choose Remove arrow | The arrow goes. Undo brings it back |

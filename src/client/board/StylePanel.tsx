@@ -1,16 +1,18 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as m from '../../shared/model'
 import { outline } from '../../shared/shapes'
-import { ALIGNS, CATEGORY_COLOURS, CATEGORY_IDS, colourName, coloursIn, FONTS, MARKER_WIDTHS, NO_CATEGORY, OUTLINES, PALETTE_IDS, PALETTES, paint, SHAPES, SIZES, STICKERS } from '../../shared/styles'
+import { ALIGNS, CATEGORY_COLOURS, CATEGORY_IDS, colourName, coloursIn, FONTS, MARKER_WIDTHS, NO_CATEGORY, OUTLINES, PALETTE_IDS, PALETTES, paint, PARTS, recolourPart, SHAPES, SIZES, STICKERS, type Part } from '../../shared/styles'
 import { useStore } from '../store'
 import { Icon, notifyUndo } from '../ui/bits'
 import type { CanvasController, Look } from './canvas'
 
-const SHAPE_NAMES = { rounded: 'Rounded', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
+const SHAPE_NAMES = { rounded: 'Rounded', circle: 'Circle', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
+const PART_NAMES = { both: 'Both', outline: 'Outline', background: 'Background' }
 const OUTLINE_NAMES = { solid: 'Solid', dashed: 'Dashed', double: 'Double', thick: 'Thick', 'marker-fine': 'Fine marker pen', marker: 'Marker pen', 'marker-wide': 'Wide marker pen' }
 const FONT_NAMES = { plain: 'Plain', serif: 'Serif', rounded: 'Friendly', hand: 'Handwritten' }
 
 export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () => void }) {
+  const [part, setPart] = useState<Part>('both')
   const board = useStore(c.session.board)
   const selected = useStore(c.selected)
   const bubbles = board.bubbles.filter(b => selected.has(b.id))
@@ -29,25 +31,30 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
     <button
       key={key} type="button" className={`choice ${className}`} aria-pressed={on} title={name} aria-label={name}
       onPointerEnter={() => c.preview.set(look)} onPointerLeave={() => c.preview.set(null)} onFocus={() => c.preview.set(look)} onBlur={() => c.preview.set(null)}
-      onClick={() => { c.session.act(doc => { if (look.style) m.setStyle(doc, ids, look.style); if (look.category !== undefined) m.setCategory(doc, ids, look.category); if (look.colour !== undefined) m.setColour(doc, ids, look.colour) }) }}
+      onClick={() => { c.session.act(doc => { if (look.style) m.setStyle(doc, ids, look.style); if (look.category !== undefined) m.setCategory(doc, ids, look.category); if (look.paint) for (const b of bubbles) m.setColours(doc, [b.id], recolourPart(b, look.paint.part, look.paint.to)) }) }}
     >{body}</button>
   )
   const category = same(b => b.category)
-  const colour = same(b => b.colour)
+  /** Pressed when choosing it would leave every selected bubble as it is. */
+  const has = (to: NonNullable<Look['paint']>['to']) => bubbles.every(b => { const next = recolourPart(b, part, to); return next.colour === b.colour && next.fill === b.fill })
   const { palette } = board.settings
   return (
     <section className="panel style-panel" aria-label="Style and colour" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
       <header><h2>Style{ids.length > 1 ? ` ${ids.length} bubbles` : ''}</h2><button type="button" className="icon" aria-label="Close style panel" onClick={onClose}><Icon name="close" /></button></header>
       <fieldset><legend>Colour</legend>
+        <div className="row parts" role="group" aria-label="Part to colour">
+          {PARTS.map(p => <button key={p} type="button" className="choice text-choice" aria-label={p === 'both' ? undefined : `${PART_NAMES[p]} only`} aria-pressed={part === p} onClick={() => setPart(p)}>{PART_NAMES[p]}</button>)}
+        </div>
         <div className="row palettes" role="group" aria-label="Palette">
           {PALETTE_IDS.map(id => <button key={id} type="button" className="choice text-choice" aria-pressed={palette === id} onClick={() => c.session.act(doc => m.setSettings(doc, { palette: id }))}>
             {PALETTES[id].name}<span className="strip" aria-hidden="true">{PALETTES[id].colours.slice(1, 7).map(([, fill]) => <i key={fill} style={{ background: fill }} />)}</span></button>)}
         </div>
         <div className="row colours">
-          {coloursIn(palette).map(id => { const p = paint({ colour: id, category: null }); return option(id, colourName(id), colour === id, { colour: id }, <span className="swatch" style={{ background: p.fill, borderColor: p.line }} />) })}
+          {coloursIn(palette).map(id => { const p = paint({ colour: id, fill: null, category: null }); return option(id, colourName(id), has(id), { paint: { part, to: id } }, <span className="swatch" style={{ background: part === 'outline' ? '#fff' : p.fill, borderColor: part === 'background' ? 'var(--line)' : p.line }} />) })}
         </div>
         <div className="row">
-          {option('own', 'Use the category’s colour', colour === null, { colour: null }, 'Use the category’s colour', 'text-choice')}
+          {part === 'background' && option('white', 'White', has('white'), { paint: { part, to: 'white' } }, 'White', 'text-choice')}
+          {option('own', 'Use the category’s colour', has(null), { paint: { part, to: null } }, 'Use the category’s colour', 'text-choice')}
           <button type="button" className="choice text-choice" onClick={() => { c.session.act(doc => m.recolour(doc, palette)); notifyUndo(`The whole board now uses ${PALETTES[palette].name}.`, c.session.undoLater()) }}>Recolour whole board</button>
         </div>
       </fieldset>
