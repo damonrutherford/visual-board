@@ -74,3 +74,21 @@ An earlier full run found that undo skipped the new Remove arrow. That was fixed
 | Press Ctrl or ⌘ + D while typing in a line | The line repeated underneath |
 | Right-click a line and choose Copy to… | Every bubble except its own |
 | Select a bubble with an arrow and choose Remove arrow | The arrow goes. Undo brings it back |
+
+## Added on 30 December 2026: more shapes and a straight left edge
+
+| Check | Result |
+| --- | --- |
+| Lint and type check | Clean |
+| Unit tests | 164 of 164 |
+| Integration tests against PostgreSQL | 12 of 12 |
+| Web version, full run | Chrome 159: 42 of 42. Firefox 162: 42 of 42. WebKitGTK 2.52: 41 of 41 |
+| Server version, full run, Chrome 159 | 36 of 36 |
+
+An earlier full run failed eight cases. Seven came from the test harness reading a line's level from its padding, so the level is now stated on the line itself. The eighth was the "Centre heading" button, whose spoken name did not match its words. Both were fixed before the runs above.
+
+| Do this | You should see |
+| --- | --- |
+| In Style, choose Oval, Rectangle, Diamond, Hexagon and Signpost in turn | The text stays inside each one |
+| Mix plain lines, bullets and tasks in one bubble | The words start on one straight edge, with the marks to their left |
+| Choose Centre heading | Only the heading is centred. The lines keep their straight edge |

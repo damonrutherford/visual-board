@@ -26,12 +26,12 @@ Let people change how a bubble looks, from plain to playful. A new bubble uses t
 
 | Option | Choices |
 | --- | --- |
-| Shape | Rounded, circle, hand-drawn, cloud, burst, sticky note, speech bubble |
+| Shape | Rounded, circle, oval, rectangle, diamond, hexagon, signpost, hand-drawn, cloud, burst, sticky note, speech bubble |
 | Colour | The category's, or one from a palette: Pastel, Fluoro, Bold, Earthy, Ocean or Greyscale |
 | Outline | Solid, dashed, double, thick, and a marker pen in three widths whose ends cross |
 | Fill | Plain, tinted, dots, stripes |
 | Heading font | Four bundled fonts, from conventional to handwritten |
-| Text size and alignment | Small, medium or large; left or centred |
+| Text size and alignment | Small, medium or large; heading left or centred. Lines always share a straight left edge |
 | Text formatting | Bold, italic, highlight and a small set of readable text colours |
 | Sticker | One emoji on the corner |
 

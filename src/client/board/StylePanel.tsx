@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { Icon, notifyUndo } from '../ui/bits'
 import type { CanvasController, Look } from './canvas'
 
-const SHAPE_NAMES = { rounded: 'Rounded', circle: 'Circle', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
+const SHAPE_NAMES = { rounded: 'Rounded', circle: 'Circle', oval: 'Oval', rectangle: 'Rectangle', diamond: 'Diamond', hexagon: 'Hexagon', signpost: 'Signpost', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
 const PART_NAMES = { both: 'Both', outline: 'Outline', background: 'Background' }
 const OUTLINE_NAMES = { solid: 'Solid', dashed: 'Dashed', double: 'Double', thick: 'Thick', 'marker-fine': 'Fine marker pen', marker: 'Marker pen', 'marker-wide': 'Wide marker pen' }
 const FONT_NAMES = { plain: 'Plain', serif: 'Serif', rounded: 'Friendly', hand: 'Handwritten' }
@@ -63,7 +63,7 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
         {CATEGORY_IDS.map(id => option(id, board.categories[id], category === id, { category: id }, <><span className="swatch" style={{ background: CATEGORY_COLOURS[id].fill, borderColor: CATEGORY_COLOURS[id].ink }} /><span className="caption">{board.categories[id]}</span></>, 'named'))}
       </div></fieldset>
       <fieldset><legend>Shape</legend><div className="row">
-        {SHAPES.map(s => option(s, SHAPE_NAMES[s], same(b => b.style.shape) === s, { style: { shape: s } }, <svg viewBox="-32 -28 104 76" className="sample" aria-hidden="true"><path d={samples[s]} /></svg>))}
+        {SHAPES.map(s => option(s, SHAPE_NAMES[s], same(b => b.style.shape) === s, { style: { shape: s } }, <svg viewBox={s === 'diamond' ? '-52 -42 144 98' : s === 'hexagon' || s === 'signpost' ? '-44 -37 128 88' : '-32 -28 104 76'} className="sample" aria-hidden="true"><path d={samples[s]} /></svg>))}
       </div></fieldset>
       <fieldset><legend>Outline</legend><div className="row">
         {OUTLINES.map(o => option(o, OUTLINE_NAMES[o], same(b => b.style.outline) === o, { style: { outline: o } }, MARKER_WIDTHS[o] ? <svg viewBox="0 0 60 42" className="pen" style={{ strokeWidth: MARKER_WIDTHS[o]! / 2.6 }} aria-hidden="true"><path d="M35 3C10 6 6 14 7 23C8 36 24 37 34 36C50 34 55 27 53 18C51 9 40 8 27 9" /></svg> : <span className={`line-sample ${o}`} />))}
@@ -73,7 +73,7 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
       </div></fieldset>
       <fieldset><legend>Text size and position</legend><div className="row">
         {SIZES.map(s => option(s, `${s[0]!.toUpperCase()}${s.slice(1)} text`, same(b => b.style.size) === s, { style: { size: s } }, s[0]!.toUpperCase() + s.slice(1), 'text-choice'))}
-        {ALIGNS.map(a => option(a, a === 'left' ? 'Align left' : 'Centre', same(b => b.style.align) === a, { style: { align: a } }, a === 'left' ? 'Left' : 'Centre', 'text-choice'))}
+        {ALIGNS.map(a => option(a, a === 'left' ? 'Align left' : 'Centre heading', same(b => b.style.align) === a, { style: { align: a } }, a === 'left' ? 'Left' : 'Centre heading', 'text-choice'))}
       </div></fieldset>
       <fieldset><legend>Sticker</legend><div className="row">
         {option('no', 'Sticker: None', same(b => b.style.sticker) === '', { style: { sticker: '' } }, 'None', 'text-choice')}

@@ -95,3 +95,10 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - **Asked for by Damon:** fade out a bubble that has no active actions. Read as every task in it being ticked. Bubbles that never had a task do not fade. Whether plain notes should fade too is **open, for Damon**. The rule is one line, `isFinished` in `src/shared/model.ts`.
 - It is a board setting, off to begin with, and only changes how a bubble looks. Open questions and undecided decisions do not count as tasks.
 - A selected bubble returns to full strength. Faded text is below the usual contrast standard on purpose, so select the bubble to read it comfortably.
+
+## 30 December 2026: more shapes, and a straight left edge
+
+- **Asked for by Damon:** an oval, any other useful shapes, and text that starts on one vertical line instead of following the shape. Read as alignment, not a visible line down the side.
+- Added oval, rectangle, diamond (a choice or decision), hexagon and signpost (a step that leads somewhere). A diamond needs about twice the width and height of its text, so it suits short text.
+- In a bubble with tasks, questions or lists, the tick boxes, signs and bullets hang to the left and the words line up, heading included. Sub-items and lines in a section are still indented.
+- "Centre" used to centre every line, which made the text follow the shape. It now centres only the heading. Bubbles already set to Centre change in the same way.

@@ -6,7 +6,7 @@ import { Icon, notify } from '../ui/bits'
 import { useStore } from '../store'
 import type { CanvasController } from './canvas'
 import { linesToClipboard, type Hooks } from './editor'
-import { ItemView } from './ItemView'
+import { hasMark, ItemView } from './ItemView'
 import { Links } from './Links'
 
 const lookKey = ({ style: s, ...colours }: Colours & Pick<m.Bubble, 'style'>) => `${s.font} ${s.size} ${s.align}${paint(colours).tinted ? ' tinted' : ''}`
@@ -245,7 +245,7 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
         <Links c={c} />
         {bubbles.map(({ bubble, rank }) => <BubbleView key={bubble.id} bubble={bubble} z={zOf(bubble.id, rank) - 1} on={selected.has(bubble.id)} faded={faded(bubble)} c={c} name={board.categories} />)}
         {items.map(({ item, bubble, rank }) => (
-          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} faded={faded(bubble)} c={c} hooks={hooks} />
+          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} gutter={!(item.kind === 'heading' && c.lookOf(bubble).style.align === 'centre') && !hasMark(item) && bubble.items.some(hasMark)} faded={faded(bubble)} c={c} hooks={hooks} />
         ))}
       </div>
       {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}

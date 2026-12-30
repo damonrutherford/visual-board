@@ -33,6 +33,9 @@ function around(w: number, h: number, n: number) {
   }
 }
 
+/** Keeps an oval clearly wider than tall round squarish text, and changes smoothly to a tall one for a long list. */
+const ovalRatio = (text: number) => (text >= 1.35 || text <= 0.5 ? text : text >= 1 ? 1.35 : 0.5 + ((text - 0.5) / 0.5) * 0.85)
+
 /** Angles that follow the box's proportions, so points are spread along the outline. */
 function angles(count: number, w: number, h: number): number[] {
   return Array.from({ length: count }, (_, i) => {
@@ -64,12 +67,27 @@ export function outline(shape: Shape, w: number, h: number, id: string): Outline
     const polygon: Point[] = [[l, t], [r, t], [r, b - 18], [r - 18, b], [l, b]]
     return { d: `M${polygon.map(at).join('L')}Z`, polygon }
   }
-  if (shape === 'circle') {
-    // Always a true circle, just large enough to hold the corners of the text.
-    const r = Math.hypot(w / 2 + 10, h / 2 + 10)
-    const [x, y] = [w / 2, h / 2]
-    const polygon = Array.from({ length: 72 }, (_, i): Point => [x + r * Math.cos((i / 72) * TAU), y + r * Math.sin((i / 72) * TAU)])
-    return { d: `M${at([x - r, y])}a${fmt(r)} ${fmt(r)} 0 1 1 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 1 ${fmt(-2 * r)} 0Z`, polygon }
+  if (shape === 'circle' || shape === 'oval') {
+    // Just large enough to hold the corners of the text. A circle is always a true circle.
+    const [x, y, across, down] = [w / 2, h / 2, w / 2 + 10, h / 2 + 10]
+    const ratio = shape === 'circle' ? 1 : ovalRatio(across / down)
+    const b = Math.hypot(across / ratio, down)
+    const a = b * ratio
+    const polygon = Array.from({ length: 72 }, (_, i): Point => [x + a * Math.cos((i / 72) * TAU), y + b * Math.sin((i / 72) * TAU)])
+    return { d: `M${at([x - a, y])}a${fmt(a)} ${fmt(b)} 0 1 1 ${fmt(2 * a)} 0a${fmt(a)} ${fmt(b)} 0 1 1 ${fmt(-2 * a)} 0Z`, polygon }
+  }
+  const straight = (polygon: Point[]) => ({ d: `M${polygon.map(at).join('L')}Z`, polygon })
+  if (shape === 'diamond') {
+    // The smallest diamond whose sides pass outside the corners of the text.
+    const [x, y, a, b] = [w / 2, h / 2, w + 24, h + 20]
+    return straight([[x, y - b], [x + a, y], [x, y + b], [x - a, y]])
+  }
+  if (shape === 'rectangle' || shape === 'hexagon' || shape === 'signpost') {
+    const [l, t, r, b] = [-PAD.x, -PAD.y, w + PAD.x, h + PAD.y]
+    const point = shape === 'rectangle' ? 0 : Math.min(60, Math.max(20, (b - t) * 0.3))
+    const middle = h / 2
+    if (shape === 'rectangle') return straight([[l, t], [r, t], [r, b], [l, b]])
+    return straight([[l, t], [r, t], [r + point, middle], [r, b], [l, b], ...(shape === 'hexagon' ? [[l - point, middle] as Point] : [])])
   }
   if (shape === 'speech') {
     const [l, t, r, b, c] = [-PAD.x - 4, -PAD.y - 4, w + PAD.x + 4, h + PAD.y + 4, 18]
@@ -120,16 +138,16 @@ const boundsOf = (points: Point[]) => {
  */
 export function markerLoop(shape: Shape, polygon: Point[], w: number, h: number, id: string, pen: number): Outline & { /** The area to fill, which ends where the pen crosses. */ inner: string } {
   const traced = isTraced(shape)
-  const circle = shape === 'circle'
-  const b = traced && !circle ? { x: 0, y: 0, w, h } : boundsOf(polygon)
+  const round = shape === 'circle' || shape === 'oval'
+  const b = traced && !round ? { x: 0, y: 0, w, h } : boundsOf(polygon)
   const inset = traced ? 0 : 6
   const size = { w: Math.max(20, b.w - 2 * inset), h: Math.max(20, b.h - 2 * inset) }
   const stretch = Math.max(size.w / size.h, size.h / size.w)
-  const point = circle ? (a: number): Point => [size.w / 2 * (1 + Math.cos(a)), size.h / 2 * (1 + Math.sin(a))] : around(size.w, size.h, 3 + Math.min(5, Math.max(0, stretch - 1) * 0.8))
+  const point = round ? (a: number): Point => [size.w / 2 * (1 + Math.cos(a)), size.h / 2 * (1 + Math.sin(a))] : around(size.w, size.h, 3 + Math.min(5, Math.max(0, stretch - 1) * 0.8))
   const seed = seedOf(id)
   const phase = (seed % 628) / 100
   // Measured along the line, so that the crossing looks the same on a wide bubble as on a tall one.
-  const ring = angles(360, size.w, size.h).map(a => point(a))
+  const ring = (round ? Array.from({ length: 360 }, (_, i) => (i / 360) * TAU) : angles(360, size.w, size.h)).map(a => point(a))
   const along = [0]
   ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]!; along.push(along[i]! + Math.hypot(q[0] - p[0], q[1] - p[1])) })
   const full = along.at(-1)!

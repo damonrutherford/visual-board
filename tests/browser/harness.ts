@@ -92,7 +92,7 @@ export class Page {
     return [...document.querySelectorAll('.bubble')].map(b => { const r = b.querySelector('svg path[data-ring]:not(.halo)').getBoundingClientRect(); return {
       id: b.dataset.bubbleId, x: r.left, y: r.top, w: r.width, h: r.height, ring: b.querySelector('svg path[data-ring]:not(.halo)').getAttribute('d'),
       tag: b.querySelector('.tag')?.textContent ?? null,
-      lines: b.getAttribute('aria-owns').split(' ').map(id => { const i = document.getElementById(id); return '>'.repeat(parseInt(i.style.paddingLeft || 0) / 22) + (i.querySelector('.mark.box') ? (i.querySelector('.mark.box').getAttribute('aria-checked') === 'true' ? '[x]' : '[ ]') : i.classList.contains('section') ? '#' : i.querySelector('.mark.plain')?.textContent ?? '') + text(i.querySelector('.text')) }) } })`)
+      lines: b.getAttribute('aria-owns').split(' ').map(id => { const i = document.getElementById(id); return '>'.repeat(Number(i.dataset.level)) + (i.querySelector('.mark.box') ? (i.querySelector('.mark.box').getAttribute('aria-checked') === 'true' ? '[x]' : '[ ]') : i.classList.contains('section') ? '#' : i.querySelector('.mark.plain')?.textContent ?? '') + text(i.querySelector('.text')) }) } })`)
   lines = async () => (await this.board()).map(b => b.lines)
   line = (text: string) => this.js<{ x: number; y: number; w: number; h: number }>(`const i = [...document.querySelectorAll('.item .text')].find(e => e.innerText.trim() === arguments[0]); if (!i) return null; const r = i.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }`, text)
   saved = () => this.until('Saved', () => this.js(`return document.querySelector('.save')?.textContent === 'Saved'`))

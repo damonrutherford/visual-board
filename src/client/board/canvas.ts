@@ -5,7 +5,7 @@ import { arrange, clash, type Rect } from '../../shared/arrange'
 import { today, type Day } from '../../shared/dates'
 import { markerLoop, outline, PAD, type Point } from '../../shared/shapes'
 import { textOf } from '../../shared/richtext'
-import { groupColour, MARKER_WIDTHS, recolourPart, type BubbleStyle, type CategoryId, type ColourId, type Part } from '../../shared/styles'
+import { groupColour, isTraced, MARKER_WIDTHS, recolourPart, type BubbleStyle, type CategoryId, type ColourId, type Part, type Shape } from '../../shared/styles'
 import { notify, notifyUndo } from '../ui/bits'
 import { Store } from '../store'
 import type { BoardSession } from './session'
@@ -20,6 +20,8 @@ const MAX_ZOOM = 3
 const MIN_WIDTH = 90
 const GAP = 24
 const REACH = 600
+/** Where the arrow handle sits on shapes that leave the corner of their box empty, as a share of the box. */
+const HANDLE_AT: Partial<Record<Shape, [number, number]>> = { circle: [0.87, 0.87], oval: [0.87, 0.87], diamond: [0.76, 0.76] }
 
 /**
  * Everything about the canvas that is personal to this window: where it is looking, what is selected,
@@ -106,9 +108,11 @@ export class CanvasController {
     const parts = bubble.items.map(i => ({ el: this.itemEls.get(i.id), size: this.sizes.get(i.id) ?? [0, 0] }))
     const tag = el.querySelector<HTMLElement>('.tag')
     const w = Math.max(MIN_WIDTH, tag && category ? tag.offsetWidth : 0, ...parts.map(p => p.size[0]!))
+    // Only the heading is centred. The lines under it move as one block, so that they share a straight left edge.
+    const body = Math.max(0, ...parts.slice(1).map(p => p.size[0]!))
     let h = 0
-    for (const part of parts) {
-      const dx = style.align === 'centre' ? (w - part.size[0]!) / 2 : 0
+    for (const [i, part] of parts.entries()) {
+      const dx = style.align === 'centre' ? (w - (i ? body : part.size[0]!)) / 2 : 0
       if (part.el) part.el.style.transform = `translate(${bubble.x + dx}px, ${bubble.y + h}px)`
       h += part.size[1]!
     }
@@ -133,7 +137,8 @@ export class CanvasController {
     const grip = el.querySelector<HTMLElement>('.grip')
     if (grip) grip.style.transform = `translate(${w / 2 - 22}px, ${top - 24}px)`
     const handle = el.querySelector<HTMLElement>('.handle')
-    if (handle) handle.style.transform = `translate(${style.shape === 'circle' ? left + box.w * 0.87 : left + box.w + 2}px, ${style.shape === 'circle' ? top + box.h * 0.87 : top + box.h - 26}px)`
+    const spot = MARKER_WIDTHS[style.outline] && !isTraced(style.shape) ? undefined : HANDLE_AT[style.shape]
+    if (handle) handle.style.transform = `translate(${spot ? left + box.w * spot[0] : left + box.w + 2}px, ${spot ? top + box.h * spot[1] : top + box.h - 26}px)`
     this.boxes.set(id, box)
     this.outlines.set(id, { points: polygon.map(p => [p[0] + bubble.x, p[1] + bubble.y]), edge })
   }
