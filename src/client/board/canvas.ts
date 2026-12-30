@@ -5,7 +5,7 @@ import { arrange, clash, type Rect } from '../../shared/arrange'
 import { today, type Day } from '../../shared/dates'
 import { markerLoop, outline, PAD, type Point } from '../../shared/shapes'
 import { textOf } from '../../shared/richtext'
-import { MARKER_WIDTHS, type BubbleStyle, type CategoryId, type ColourId } from '../../shared/styles'
+import { groupColour, MARKER_WIDTHS, recolourPart, type BubbleStyle, type CategoryId, type ColourId, type Part } from '../../shared/styles'
 import { notify, notifyUndo } from '../ui/bits'
 import { Store } from '../store'
 import type { BoardSession } from './session'
@@ -13,7 +13,7 @@ import type { BoardSession } from './session'
 export interface View { x: number; y: number; z: number }
 export interface Box { x: number; y: number; w: number; h: number }
 type Caret = 'start' | 'end' | number | { x: number; edge: 'top' | 'bottom' }
-export interface Look { style?: Partial<BubbleStyle>; category?: CategoryId | null; colour?: ColourId | null }
+export interface Look { style?: Partial<BubbleStyle>; category?: CategoryId | null; /** A colour for the outline, the background or both. */ paint?: { part: Part; to: ColourId | 'white' | null } }
 
 const MIN_ZOOM = 0.2
 const MAX_ZOOM = 3
@@ -83,7 +83,7 @@ export class CanvasController {
   item = (id: string) => { for (const b of this.board.bubbles) { const item = b.items.find(i => i.id === id); if (item) return { bubble: b, item } } return null }
   lookOf(bubble: m.Bubble) {
     const preview = this.selected.get().has(bubble.id) ? this.preview.get() : null
-    return { style: { ...bubble.style, ...preview?.style }, category: preview?.category !== undefined ? preview.category : bubble.category, colour: preview?.colour !== undefined ? preview.colour : bubble.colour }
+    return { style: { ...bubble.style, ...preview?.style }, category: preview?.category !== undefined ? preview.category : bubble.category, ...(preview?.paint ? recolourPart(bubble, preview.paint.part, preview.paint.to) : { colour: bubble.colour, fill: bubble.fill }) }
   }
 
   // ---------- Elements and layout ----------
@@ -139,10 +139,9 @@ export class CanvasController {
   layoutAll() { for (const b of this.board.bubbles) this.layout(b.id); this.laidOut() }
   // ---------- Keeping bubbles apart ----------
 
-  private colourKey(b: m.Bubble) { return b.colour ?? (b.category ? `category ${b.category}` : null) }
   private rects = (): Rect[] => this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [{ id: b.id, ...box }] : [] })
   private remember() {
-    this.seen = new Map(this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [[b.id, { ...box, key: this.colourKey(b) }]] : [] }))
+    this.seen = new Map(this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [[b.id, { ...box, key: groupColour(b) }]] : [] }))
   }
   /** Whether a style is being tried out that is not the bubble's own. Trying something never moves the neighbours. */
   private trying() {
@@ -153,7 +152,7 @@ export class CanvasController {
   /** Moves bubbles so that none overlap, as part of the change that caused it. Returns whether anything moved. */
   private makeRoom(change: { moved?: Set<string>; grown?: Set<string>; all?: boolean }): Map<string, { dx: number; dy: number }> {
     const { together } = this.board.settings
-    const keys = together ? new Map(this.board.bubbles.map(b => [b.id, this.colourKey(b)])) : null
+    const keys = together ? new Map(this.board.bubbles.map(b => [b.id, groupColour(b)])) : null
     const moves = arrange(this.rects(), { ...change, ...(keys ? { colourOf: (id: string) => keys.get(id) ?? null } : {}) })
     this.remember()
     if (!moves.size) return moves
@@ -176,7 +175,7 @@ export class CanvasController {
       if (!box) continue
       const was = this.seen.get(b.id)
       if (!was) { if (b.id === this.draft?.bubble) grown.add(b.id); else moved.add(b.id) }
-      else if (box.w > was.w + 0.5 || box.h > was.h + 0.5 || was.key !== this.colourKey(b)) grown.add(b.id)
+      else if (box.w > was.w + 0.5 || box.h > was.h + 0.5 || was.key !== groupColour(b)) grown.add(b.id)
       else if (Math.abs(box.x - was.x) > 0.5 || Math.abs(box.y - was.y) > 0.5) moved.add(b.id)
     }
     if (moved.size || grown.size) this.makeRoom({ moved, grown }); else this.remember()

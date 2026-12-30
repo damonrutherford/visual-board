@@ -202,9 +202,9 @@ describe('dates in lines', () => {
 describe('colours and settings', () => {
   it('fall back safely when unknown', () => {
     const { doc, bubble } = setup()
-    m.setColour(doc, [bubble], 'pastel-3'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe('pastel-3')
+    m.setColours(doc, [bubble], { colour: 'pastel-3', fill: 'white' }); expect(m.readBoard(doc).bubbles[0]!).toMatchObject({ colour: 'pastel-3', fill: 'white' })
     m.recolour(doc, 'ocean'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe('ocean-3')
-    m.setColour(doc, [bubble], 'pastel-99'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe(null)
+    m.setColours(doc, [bubble], { colour: 'pastel-99', fill: 'pastel-99' }); expect(m.readBoard(doc).bubbles[0]!).toMatchObject({ colour: null, fill: null })
     m.settingsMap(doc).set('warnDays', -4); m.settingsMap(doc).set('palette', 'neon')
     expect(m.readBoard(doc).settings).toEqual(m.DEFAULT_SETTINGS)
   })

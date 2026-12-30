@@ -230,6 +230,18 @@ cases.push(
     await p.press('Undo'); await sleep(80); same('One undo', [(await look('One'))[0], (await look('Two'))[0]], ['#ffa8e2', '#f4f9fe'])
     await p.press('Use the category’s colour'); await sleep(50); same('Back to its category', (await look('One'))[0], '#fceaea')
   }],
+  ['colours: the outline and the background are chosen separately, survive a reload and undo one at a time', async ({ p }) => {
+    await add(p, 'Solo'); await pick(p, 'Solo'); await p.type('s')
+    const look = () => p.js<string[]>(`const r = document.querySelector('.bubble path[data-ring]:not(.halo)'); return [r.getAttribute('stroke'), r.getAttribute('fill')]`)
+    const away = async () => { await p.js(`document.activeElement.blur()`); await sleep(60) }
+    await p.press('Pastel red'); await away(); same('Both', await look(), ['#c9605f', '#ffd6d3'])
+    await p.press('Outline only'); await p.press('Bold'); await p.press('Bold blue'); await away(); same('Outline only', await look(), ['#134fa8', '#ffd6d3'])
+    await p.press('Background only'); await p.press('Fluoro'); await p.press('Fluoro yellow'); await away(); same('Background only', await look(), ['#134fa8', '#f8ff4a'])
+    await p.press('White'); await away(); same('White', await look(), ['#134fa8', '#ffffff']); await p.press('Close style panel')
+    await p.reload(); same('After a reload', await look(), ['#134fa8', '#ffffff'])
+    await pick(p, 'Solo'); await p.type('s'); await p.press('Outline only'); await p.press('Fluoro pink'); await away(); same('Outline again', await look(), ['#e6008c', '#ffffff'])
+    await p.press('Close style panel'); await p.press('Undo'); await sleep(80); same('One undo', await look(), ['#134fa8', '#ffffff'])
+  }],
   ['marker pen: every width and shape holds long text without the pen touching it', async ({ p }) => {
     await p.paste(['Plan', ...Array.from({ length: 14 }, (_, i) => `- Line ${i + 1} ${i % 3 ? '' : 'that is long enough to wrap on to a second row of the bubble'}`)].join('\n')); await p.press('One bubble'); await p.press('Add'); await sleep(250); await p.type('s')
     for (const pen of ['Fine marker pen', 'Marker pen', 'Wide marker pen']) for (const shape of ['Rounded', 'Hand-drawn', 'Cloud', 'Burst', 'Sticky note', 'Speech bubble']) {

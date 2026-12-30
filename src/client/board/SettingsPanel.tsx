@@ -17,7 +17,7 @@ export function SettingsPanel({ c, onClose }: { c: CanvasController; onClose: ()
       <header><h2>Board settings</h2><button type="button" className="icon" aria-label="Close board settings" onClick={onClose}><Icon name="close" /></button></header>
       <div className="setting">
         <label className="check"><input type="checkbox" checked={settings.together} onChange={e => { const together = e.target.checked; c.session.act(doc => m.setSettings(doc, { together })); if (together) c.tidy() }} /> Keep bubbles of the same colour together</label>
-        <small>Bubbles you have not given a colour or category stay where you put them.</small>
+        <small>Goes by the background, or the outline if the background is white. Bubbles you have not given a colour or category stay where you put them.</small>
       </div>
       <label className="setting">Days of warning before a date
         <input key={settings.warnDays} type="number" min={0} max={MAX_WARN_DAYS} defaultValue={settings.warnDays} onBlur={e => saveDays(e.target)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />

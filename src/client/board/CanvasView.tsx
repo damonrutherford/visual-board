@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as m from '../../shared/model'
 import { keyName, type Action, type Shortcuts } from '../../shared/shortcuts'
-import { MARKER_WIDTHS, paint } from '../../shared/styles'
+import { groupColour, MARKER_WIDTHS, paint, type Colours } from '../../shared/styles'
 import { Icon, notify } from '../ui/bits'
 import { useStore } from '../store'
 import type { CanvasController } from './canvas'
@@ -9,7 +9,7 @@ import { linesToClipboard, type Hooks } from './editor'
 import { ItemView } from './ItemView'
 import { Links } from './Links'
 
-const lookKey = ({ style: s, colour }: Pick<m.Bubble, 'style' | 'colour'>) => `${s.font} ${s.size} ${s.align}${colour ? ' tinted' : ''}`
+const lookKey = ({ style: s, ...colours }: Colours & Pick<m.Bubble, 'style'>) => `${s.font} ${s.size} ${s.align}${paint(colours).tinted ? ' tinted' : ''}`
 const LONG = 14
 
 export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasController; hooks: Hooks; shortcuts: Shortcuts; onAction: (a: Action) => void; onDelete: () => void }) {
@@ -68,7 +68,7 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
       else c.session.undo.lastChange = Date.now()
       m.moveBubbles(c.session.doc, from.map(f => ({ id: f.id, x: f.x + dx, y: f.y + dy })))
     }, end => {
-      if (moved && c.endDrag(end ? from.map(f => f.id) : []) && c.board.settings.together && from.some(f => c.bubble(f.id)?.colour ?? c.bubble(f.id)?.category)) notify('Kept beside its colour. You can change this in Board settings.')
+      if (moved && c.endDrag(end ? from.map(f => f.id) : []) && c.board.settings.together && from.some(f => { const b = c.bubble(f.id); return b && groupColour(b) })) notify('Kept beside its colour. You can change this in Board settings.')
       if (moved) c.session.undo.stopCapturing()
       if (moved && !end) c.session.undo.undo()
       if (!moved && !extend && now.size > 1) c.select([id])
@@ -258,8 +258,9 @@ function nearestTo(c: CanvasController) {
 function BubbleView({ bubble, z, on, c, name }: { bubble: m.Bubble; z: number; on: boolean; c: CanvasController; name: m.Board['categories'] }) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => c.attachBubble(bubble.id, el.current!), [c, bubble.id])
-  const { style, category, colour } = c.lookOf(bubble)
-  const { line: ink, fill, tag } = paint({ category, colour })
+  const look = c.lookOf(bubble)
+  const { style, category } = look
+  const { line: ink, fill, tag } = paint(look)
   const pen = MARKER_WIDTHS[style.outline]
   const thick = style.outline === 'thick' ? 5 : 2.5
   const heading = bubble.items[0]

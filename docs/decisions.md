@@ -75,3 +75,10 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - Moving a bubble by keyboard steps over whatever is in the way.
 - Arrows are drawn behind bubbles so they never cover words. Deleting a bubble hides its arrows, and restoring it brings them back.
 - New information is stored beside the old in the same document format, so existing boards and backups open unchanged.
+
+## 30 December 2026: outline and background coloured separately
+
+- **Asked for by Damon:** choose the colour of the bubble and of its background independently. Read as the outline and the fill inside it, not the board behind the bubbles.
+- The Style panel offers Both, Outline only and Background only. Colouring one part leaves the other exactly as it looked. White is offered for the background.
+- A background is stored only when it differs from the outline, so bubbles coloured earlier look the same.
+- "Keep bubbles of the same colour together" goes by the background, because that is the colour people see most. A white bubble goes by its outline.

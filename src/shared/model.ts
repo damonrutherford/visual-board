@@ -2,7 +2,7 @@ import * as Y from 'yjs'
 import { formatDay, formatRuns, MAX_WARN_DAYS, tidyDates, type Day } from './dates'
 import { keyBetween } from './order'
 import { appendRuns, fillBody, makeBody, runsOf, textOf, type Run } from './richtext'
-import { CATEGORY_IDS, DEFAULT_CATEGORY_NAMES, inPalette, isColour, PALETTE_IDS, readStyle, type BubbleStyle, type CategoryId, type ColourId, type PaletteId } from './styles'
+import { CATEGORY_IDS, DEFAULT_CATEGORY_NAMES, inPalette, isColour, isFill, PALETTE_IDS, readStyle, type BubbleStyle, type CategoryId, type ColourId, type Colours, type FillId, type PaletteId } from './styles'
 
 /** Version of the document layout. Raise it with any change that older code could not read. */
 export const SCHEMA_VERSION = 1
@@ -38,7 +38,7 @@ export interface Item {
   created: Stamp
   body: Y.XmlFragment
 }
-export interface Bubble { id: string; x: number; y: number; category: CategoryId | null; /** The bubble's own colour, or null to use its category's. */ colour: ColourId | null; style: BubbleStyle; items: Item[]; created: Stamp }
+export interface Bubble { id: string; x: number; y: number; category: CategoryId | null; /** The bubble's own colour, or null to use its category's. */ colour: ColourId | null; /** Its background, when that differs from the outline. */ fill: FillId | null; style: BubbleStyle; items: Item[]; created: Stamp }
 export const LINK_KINDS = ['arrow', 'both', 'line'] as const
 export type LinkKind = (typeof LINK_KINDS)[number]
 /** An arrow between two bubbles. It shows a relationship and nothing more. */
@@ -146,10 +146,10 @@ export function readBoard(doc: Y.Doc): Board {
       return
     }
     const category = m.get('category') as CategoryId | undefined
-    const colour = m.get('colour')
+    const [colour, fill] = [m.get('colour'), m.get('fill')]
     board.bubbles.push({
       id, x: m.get('x') as number, y: m.get('y') as number, items, created: m.get('created') as Stamp,
-      category: category && CATEGORY_IDS.includes(category) ? category : null, colour: isColour(colour) ? colour : null, style: readStyle(Object.fromEntries(m.entries())),
+      category: category && CATEGORY_IDS.includes(category) ? category : null, colour: isColour(colour) ? colour : null, fill: isFill(fill) ? fill : null, style: readStyle(Object.fromEntries(m.entries())),
     })
   })
   // A steady order that does not depend on where bubbles sit or who created them first on the network.
@@ -394,10 +394,10 @@ export function moveBubbles(doc: Y.Doc, places: { id: string; x: number; y: numb
 const eachBubble = (doc: Y.Doc, ids: string[], fn: (m: YMap) => void) => change(doc, () => ids.forEach(id => { const m = bubblesMap(doc).get(id); if (isLive(m)) fn(m) }))
 export const setCategory = (doc: Y.Doc, ids: string[], category: CategoryId | null) => eachBubble(doc, ids, m => { if (category) m.set('category', category); else m.delete('category') })
 export const setStyle = (doc: Y.Doc, ids: string[], style: Partial<BubbleStyle>) => eachBubble(doc, ids, m => Object.entries(style).forEach(([k, v]) => m.set(k, v)))
-export const resetStyle = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => ['shape', 'outline', 'font', 'size', 'align', 'sticker', 'colour'].forEach(k => m.delete(k)))
-export const setColour = (doc: Y.Doc, ids: string[], colour: ColourId | null) => eachBubble(doc, ids, m => { if (colour) m.set('colour', colour); else m.delete('colour') })
+export const resetStyle = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => ['shape', 'outline', 'font', 'size', 'align', 'sticker', 'colour', 'fill'].forEach(k => m.delete(k)))
+export const setColours = (doc: Y.Doc, ids: string[], next: Pick<Colours, 'colour' | 'fill'>) => eachBubble(doc, ids, m => { for (const key of ['colour', 'fill'] as const) if (next[key]) m.set(key, next[key]); else m.delete(key) })
 /** Gives every bubble the matching colour from one palette. Bubbles that looked alike still do. */
-export const recolour = (doc: Y.Doc, palette: PaletteId) => change(doc, () => { for (const b of readBoard(doc).bubbles) setColour(doc, [b.id], inPalette(palette, b)) })
+export const recolour = (doc: Y.Doc, palette: PaletteId) => change(doc, () => { for (const b of readBoard(doc).bubbles) setColours(doc, [b.id], inPalette(palette, b)) })
 export const deleteBubbles = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => m.set('deletedAt', Date.now()))
 export const restoreBubble = (doc: Y.Doc, id: string) => change(doc, () => { bubblesMap(doc).get(id)?.delete('deletedAt') })
 export const renameCategory = (doc: Y.Doc, id: CategoryId, name: string) => change(doc, () => { categoriesMap(doc).set(id, name.trim().slice(0, 40) || DEFAULT_CATEGORY_NAMES[id]) })
