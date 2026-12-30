@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as m from '../../shared/model'
 import { keyName, type Action, type Shortcuts } from '../../shared/shortcuts'
-import { CATEGORY_COLOURS, NO_CATEGORY } from '../../shared/styles'
+import { MARKER_WIDTHS, paint } from '../../shared/styles'
 import { Icon, notify } from '../ui/bits'
 import { useStore } from '../store'
 import type { CanvasController } from './canvas'
 import { linesToClipboard, type Hooks } from './editor'
 import { ItemView } from './ItemView'
+import { Links } from './Links'
 
-const lookKey = (s: m.Bubble['style']) => `${s.font} ${s.size} ${s.align}`
+const lookKey = ({ style: s, colour }: Pick<m.Bubble, 'style' | 'colour'>) => `${s.font} ${s.size} ${s.align}${colour ? ' tinted' : ''}`
 const LONG = 14
 
 export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasController; hooks: Hooks; shortcuts: Shortcuts; onAction: (a: Action) => void; onDelete: () => void }) {
@@ -16,6 +17,8 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
   const selected = useStore(c.selected)
   const lines = useStore(c.lines)
   const near = useStore(c.near)
+  const linking = useStore(c.linking)
+  const now = useStore(c.today)
   useStore(c.preview)
   const root = useRef<HTMLDivElement>(null)
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
@@ -60,19 +63,48 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
       const p = c.toWorld(ev.clientX, ev.clientY)
       const [dx, dy] = [p.x - start.x, p.y - start.y]
       if (!moved && Math.hypot(dx, dy) * c.view.get().z < 4) return
-      if (!moved) { moved = true; c.session.undo.stopCapturing() }
+      if (!moved) { moved = true; c.session.undo.stopCapturing(); c.startDrag() }
       // Counting every move as recent keeps the whole drag in one undo step, however long it takes.
       else c.session.undo.lastChange = Date.now()
       m.moveBubbles(c.session.doc, from.map(f => ({ id: f.id, x: f.x + dx, y: f.y + dy })))
     }, end => {
+      if (moved && c.endDrag(end ? from.map(f => f.id) : []) && c.board.settings.together && from.some(f => c.bubble(f.id)?.colour ?? c.bubble(f.id)?.category)) notify('Kept beside its colour. You can change this in Board settings.')
       if (moved) c.session.undo.stopCapturing()
       if (moved && !end) c.session.undo.undo()
       if (!moved && !extend && now.size > 1) c.select([id])
     })
   }
 
+  /** Draws an arrow to wherever the pointer is let go. A click without dragging leaves the other end to be chosen. */
+  const dragLink = (e: React.PointerEvent, from: string) => {
+    e.preventDefault()
+    const start = { x: e.clientX, y: e.clientY }
+    c.select([from])
+    let moved = false
+    track(ev => {
+      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) return
+      moved = true
+      c.linking.set({ from, at: c.toWorld(ev.clientX, ev.clientY) })
+    }, end => {
+      const to = end && c.bubbleAt(end.clientX, end.clientY)
+      if (!moved) { if (end) c.startLink(); return }
+      if (to && to !== from) c.finishLink(from, to)
+      else { c.linking.set(null); if (end) notify('Let go over another bubble to link to it.') }
+    })
+  }
+
   const onPointerDown = (e: React.PointerEvent) => {
     const target = e.target as HTMLElement
+    const link = target.closest<SVGElement>('[data-link]')
+    const handle = target.closest<HTMLElement>('[data-link-from]')
+    if (e.button === 0 && linking) {
+      e.preventDefault()
+      const to = c.bubbleAt(e.clientX, e.clientY)
+      if (to && to !== linking.from) c.finishLink(linking.from, to); else c.linking.set(null)
+      return
+    }
+    if (e.button === 0 && handle) { dragLink(e, handle.dataset.linkFrom!); return }
+    if (e.button === 0 && link) { e.preventDefault(); c.selectLink(link.dataset.link!); return }
     const line = target.closest<HTMLElement>('.item')
     const ring = target.closest<HTMLElement>('[data-ring-of]')
     if (e.button === 1 || (e.button === 0 && !line && !ring && !e.shiftKey)) {
@@ -150,10 +182,18 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
     if ((e.target as HTMLElement).closest('input, textarea, button, .ProseMirror')) return
     const mod = e.ctrlKey || e.metaKey
     const key = e.key.toLowerCase()
+    const onLink = (e.target as HTMLElement).closest<SVGElement>('[data-link]')?.dataset.link
     const done = () => { e.preventDefault(); e.stopPropagation() }
     if (mod && key === 'z') { done(); if (e.shiftKey) c.session.undo.redo(); else c.session.undo.undo(); return }
     if (mod && key === 'y') { done(); c.session.undo.redo(); return }
     const arrows: Record<string, [number, number]> = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }
+    if (linking && key === 'escape') { done(); c.linking.set(null); c.select([linking.from]); return }
+    if (linking && key === 'enter') { done(); c.finishLink(linking.from, [...c.selected.get()].at(-1) ?? linking.from); return }
+    if (onLink) {
+      if (key === 'escape') { done(); c.select([]); return }
+      if (key === 'delete' || key === 'backspace') { done(); c.session.act(doc => m.deleteLink(doc, onLink)); root.current?.focus({ preventScroll: true }); return }
+      if (key === 'enter' || key === ' ') { done(); document.querySelector<HTMLElement>('.link-bar button')?.focus(); return }
+    }
     const picked = pickedItems()
     if (picked.length) {
       if (key === 'escape') { done(); c.edit(picked[0]!.id) }
@@ -176,7 +216,7 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
       done()
       const [dx, dy] = arrows[key]!
       if (e.shiftKey && ids.length) {
-        m.moveBubbles(c.session.doc, ids.map(id => { const b = c.bubble(id)!; return { id, x: b.x + dx * 20, y: b.y + dy * 20 } }))
+        c.step(ids, dx * 20, dy * 20)
         c.revealBubble(ids.at(-1)!)
       } else if (ids.length) {
         const next = c.neighbour(ids.at(-1)!, dx, dy)
@@ -192,15 +232,16 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
 
   return (
     <div
-      ref={root} className="canvas" tabIndex={0} role="application" aria-label={`Board canvas, ${board.bubbles.length} ${board.bubbles.length === 1 ? 'bubble' : 'bubbles'}. Arrow keys move between bubbles, Enter edits.`}
+      ref={root} className={`canvas${linking ? ' linking' : ''}`} tabIndex={0} role="application" aria-label={`Board canvas, ${board.bubbles.length} ${board.bubbles.length === 1 ? 'bubble' : 'bubbles'}. Arrow keys move between bubbles, Enter edits.`}
       onPointerDown={onPointerDown} onKeyDown={onKeyDown} onCopy={onCopy} onCut={e => onCopy(e, true)}
-      onDoubleClick={e => { if (!(e.target as HTMLElement).closest('.item, [data-ring-of]')) c.newBubble(c.toWorld(e.clientX, e.clientY)) }}
+      onDoubleClick={e => { if (!(e.target as HTMLElement).closest('.item, [data-ring-of], [data-link], [data-link-from]')) c.newBubble(c.toWorld(e.clientX, e.clientY)) }}
       onContextMenu={e => { const line = (e.target as HTMLElement).closest<HTMLElement>('.item'); if (line && getSelection()?.isCollapsed) { e.preventDefault(); hooks.onMenu(line.dataset.item!) } }}
     >
       <div className="world">
+        <Links c={c} />
         {bubbles.map(({ bubble, rank }) => <BubbleView key={bubble.id} bubble={bubble} z={zOf(bubble.id, rank) - 1} on={selected.has(bubble.id)} c={c} name={board.categories} />)}
         {items.map(({ item, bubble, rank }) => (
-          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble).style)} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} c={c} hooks={hooks} />
+          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} c={c} hooks={hooks} />
         ))}
       </div>
       {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
@@ -217,20 +258,23 @@ function nearestTo(c: CanvasController) {
 function BubbleView({ bubble, z, on, c, name }: { bubble: m.Bubble; z: number; on: boolean; c: CanvasController; name: m.Board['categories'] }) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => c.attachBubble(bubble.id, el.current!), [c, bubble.id])
-  const { style, category } = c.lookOf(bubble)
-  const { ink, fill } = category ? CATEGORY_COLOURS[category] : NO_CATEGORY
+  const { style, category, colour } = c.lookOf(bubble)
+  const { line: ink, fill, tag } = paint({ category, colour })
+  const pen = MARKER_WIDTHS[style.outline]
   const thick = style.outline === 'thick' ? 5 : 2.5
   const heading = bubble.items[0]
   return (
     <div ref={el} className={`bubble${on ? ' on' : ''}`} data-bubble-id={bubble.id} tabIndex={-1} role="group" aria-roledescription="bubble" aria-labelledby={heading ? `item-${heading.id}` : undefined} aria-owns={bubble.items.map(i => `item-${i.id}`).join(' ')} style={{ zIndex: z }}>
       <svg width="1" height="1" aria-hidden="true" data-ring-of={bubble.id}>
-        {on && <path data-ring className="halo" />}
-        <path data-ring fill={fill} stroke={ink} strokeWidth={style.outline === 'double' ? 7 : thick} strokeDasharray={style.outline === 'dashed' ? '10 7' : undefined} strokeLinejoin="round" />
+        {on && (pen ? <path data-loop className="halo" strokeLinecap="round" style={{ strokeWidth: pen + 10 }} /> : <path data-ring className="halo" />)}
+        <path data-ring fill={fill} stroke={pen ? 'none' : ink} strokeWidth={style.outline === 'double' ? 7 : thick} strokeDasharray={style.outline === 'dashed' ? '10 7' : undefined} strokeLinejoin="round" />
         {style.outline === 'double' && <path data-ring fill="none" stroke={fill} strokeWidth="2.6" strokeLinejoin="round" pointerEvents="none" />}
+        {pen && <path data-loop fill={style.shape === 'rounded' || style.shape === 'drawn' ? fill : 'none'} stroke={ink} strokeWidth={pen} strokeLinecap="round" strokeLinejoin="round" />}
       </svg>
-      {category && <span className="tag" style={{ color: ink, borderColor: ink }}>{name[category]}</span>}
+      {category && <span className="tag" style={{ color: tag, borderColor: tag }}>{name[category]}</span>}
       {style.sticker && <span className="sticker" aria-hidden="true">{style.sticker}</span>}
       <span className="grip" data-ring-of={bubble.id} aria-hidden="true"><Icon name="grip" /></span>
+      <span className="handle" data-link-from={bubble.id} title="Drag to another bubble to link them" aria-hidden="true"><Icon name="arrow" /></span>
     </div>
   )
 }

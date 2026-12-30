@@ -1,6 +1,6 @@
 import type { Shape } from './styles'
 
-type Point = [number, number]
+export type Point = [number, number]
 export interface Outline {
   /** SVG path in the coordinates of the text box, whose top-left corner is 0,0. */
   d: string
@@ -99,4 +99,66 @@ export function outline(shape: Shape, w: number, h: number, id: string): Outline
   const [p1, p2] = [(seed % 628) / 100, ((seed >>> 10) % 628) / 100]
   const polygon = angles(72, w, h).map(a => point(a, drawn ? 1.03 + 0.012 * (Math.sin(2 * a + p1) + Math.sin(3 * a + p2)) : 1.005))
   return { d: smooth(polygon), polygon }
+}
+
+const boundsOf = (points: Point[]) => {
+  const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])]
+  const [x, y] = [Math.min(...xs), Math.min(...ys)]
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
+}
+
+/**
+ * A loop drawn round a shape with a marker pen. It does not close: the finish runs on past the start and crosses it.
+ * The inner edge of the pen stays outside the text at every width.
+ */
+export function markerLoop(shape: Shape, polygon: Point[], w: number, h: number, id: string, pen: number): Outline {
+  // Rounded shapes are traced. Anything with corners or points is circled from outside.
+  const traced = shape === 'rounded' || shape === 'drawn'
+  const b = traced ? { x: 0, y: 0, w, h } : boundsOf(polygon)
+  const inset = traced ? 0 : 6
+  const size = { w: Math.max(20, b.w - 2 * inset), h: Math.max(20, b.h - 2 * inset) }
+  const stretch = Math.max(size.w / size.h, size.h / size.w)
+  const point = around(size.w, size.h, 3 + Math.min(5, Math.max(0, stretch - 1) * 0.8))
+  const seed = seedOf(id)
+  const phase = (seed % 628) / 100
+  // Measured along the line, so that the crossing looks the same on a wide bubble as on a tall one.
+  const ring = angles(360, size.w, size.h).map(a => point(a))
+  const along = [0]
+  ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]!; along.push(along[i]! + Math.hypot(q[0] - p[0], q[1] - p[1])) })
+  const full = along.at(-1)!
+  const on = (length: number): Point => {
+    const s = ((length % full) + full) % full
+    let i = along.findIndex(a => a > s) - 1
+    if (i < 0) i = 0
+    const [p, q] = [ring[i]!, ring[(i + 1) % ring.length]!]
+    const f = (s - along[i]!) / (along[i + 1]! - along[i]! || 1)
+    return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]
+  }
+  const swing = 6 + pen * 0.45
+  const base = pen / 2 + 4
+  const overlap = Math.min(70 + pen * 3, full * 0.2)
+  // The ends cross on a long side: along the top of a wide bubble, or down the right of a tall one.
+  const tall = size.h > size.w * 1.3
+  const aim: Point = tall ? [size.w + PAD.x, size.h * 0.4 - overlap / 2] : [size.w * 0.62 - overlap / 2, -PAD.y]
+  const nearest = ring.reduce((n, p, i) => (Math.hypot(p[0] - aim[0], p[1] - aim[1]) < Math.hypot(ring[n]![0] - aim[0], ring[n]![1] - aim[1]) ? i : n), 0)
+  const from = along[nearest]! + ((seed >>> 8) % 12)
+  const total = full + overlap
+  const steps = Math.max(48, Math.min(160, Math.round(total / 10)))
+  const points = Array.from({ length: steps + 1 }, (_, i): Point => {
+    const s = (i / steps) * total
+    // Out at the start, in after the crossing, then level. The finish does the reverse.
+    const swerve = (d: number) => (d < overlap ? Math.cos((Math.PI * d) / overlap) : d < 2 * overlap ? -(1 + Math.cos((Math.PI * (d - overlap)) / overlap)) / 2 : 0)
+    const wave = 1.5 * Math.sin((3 * TAU * s) / full + phase)
+    const out = base + swing * 0.7 * (swerve(s) + swerve(total - s)) + wave
+    const [p, q, r] = [on(from + s - 9), on(from + s), on(from + s + 9)]
+    const length = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1
+    // Going clockwise on screen, outwards is to the left of the direction of travel.
+    return [b.x + inset + q[0] + ((r[1] - p[1]) / length) * out, b.y + inset + q[1] - ((r[0] - p[0]) / length) * out]
+  })
+  let d = `M${at(points[0]!)}`
+  for (let i = 0; i < steps; i++) {
+    const [p, q, r, s] = [points[Math.max(0, i - 1)]!, points[i]!, points[i + 1]!, points[Math.min(steps, i + 2)]!]
+    d += `C${at([q[0] + (r[0] - p[0]) / 6, q[1] + (r[1] - p[1]) / 6])} ${at([r[0] - (s[0] - q[0]) / 6, r[1] - (s[1] - q[1]) / 6])} ${at(r)}`
+  }
+  return { d, polygon: points }
 }

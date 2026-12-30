@@ -4,9 +4,10 @@ import { messageOf } from '../api'
 import { Dialog } from './bits'
 
 const FIXED: [string, [string, string][]][] = [
-  ['On the canvas', [['Arrow keys', 'Go to the nearest bubble'], ['Enter', 'Edit the selected bubble'], ['Shift + arrow keys', 'Move the selected bubble'], ['Delete', 'Delete the selected bubble'], ['Ctrl/⌘ + A', 'Select every bubble'], ['Shift + drag', 'Select several bubbles'], ['Ctrl/⌘ + scroll', 'Zoom'], ['Ctrl/⌘ + Z', 'Undo'], ['Ctrl/⌘ + Shift + Z', 'Redo'], ['Ctrl/⌘ + V', 'Paste with a preview']]],
+  ['On the canvas', [['Arrow keys', 'Go to the nearest bubble'], ['Enter', 'Edit the selected bubble'], ['Shift + arrow keys', 'Move the selected bubble'], ['Delete', 'Delete the selected bubble'], ['Ctrl/⌘ + A', 'Select every bubble'], ['Shift + drag', 'Select several bubbles'], ['Ctrl/⌘ + scroll', 'Zoom'], ['Tab', 'Go to the arrows'], ['Ctrl/⌘ + Z', 'Undo'], ['Ctrl/⌘ + Shift + Z', 'Redo'], ['Ctrl/⌘ + V', 'Paste with a preview']]],
   ['While typing', [['Enter', 'New line'], ['Shift + Enter', 'Line break within a line'], ['Tab, Shift + Tab', 'Indent, outdent'], ['Escape', 'Stop typing'], ['Ctrl/⌘ + .', 'Line options, such as task or question'], ['Ctrl/⌘ + Enter', 'Complete or reopen a task'], ['Alt + Shift + ↑ ↓', 'Move a line'], ['Shift + ↑ ↓', 'Select whole lines'], ['Ctrl/⌘ + B, I', 'Bold, italic'], ['Ctrl/⌘ + Shift + H', 'Highlight'], ['Ctrl/⌘ + K', 'Add a link to selected words'], ['Alt + F10', 'Go to the formatting buttons']]],
   ['At the start of a line', [['- then space', 'Bullet'], ['1. then space', 'Numbered line'], ['# then space', 'Section heading'], ['[] then space', 'Task']]],
+  ['Dates', [['5/1, 5 Jan or 2027-01-05', 'Becomes Tue 5 Jan 2027'], ['Click a date', 'Change or remove it'], ['Ctrl/⌘ + Z', 'Bring back what you typed']]],
 ]
 export const shown = (keys: string) => keys.split('+').filter(Boolean).map(k => (k.length === 1 ? k.toUpperCase() : k[0]!.toUpperCase() + k.slice(1))).join(' + ') || '+'
 

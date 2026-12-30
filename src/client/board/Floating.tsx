@@ -1,11 +1,13 @@
 import type { Editor } from '@tiptap/core'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import * as m from '../../shared/model'
-import { safeHref } from '../../shared/richtext'
+import { addDays, formatDay, isDay, tidyDates } from '../../shared/dates'
+import { safeHref, textOf } from '../../shared/richtext'
 import { TEXT_COLOURS } from '../../shared/styles'
 import { useStore } from '../store'
 import { Icon, notify } from '../ui/bits'
 import type { CanvasController } from './canvas'
+import { describe, route } from './Links'
 
 /** Keeps a floating control inside the canvas area. */
 function useBeside(ref: React.RefObject<HTMLElement | null>, find: () => { left: number; top: number; bottom: number } | null, deps: unknown[]) {
@@ -29,7 +31,8 @@ export function BubbleBar({ c, onStyle, onDelete }: { c: CanvasController; onSty
   const view = useStore(c.view)
   const lines = useStore(c.lines)
   const ref = useRef<HTMLDivElement>(null)
-  const show = selected.size > 0 && !editing && !lines.size
+  const linking = useStore(c.linking)
+  const show = selected.size > 0 && !editing && !lines.size && !linking
   useBeside(ref, () => {
     const boxes = [...selected].flatMap(id => c.boxes.get(id) ?? [])
     if (!boxes.length || !c.root) return null
@@ -42,7 +45,66 @@ export function BubbleBar({ c, onStyle, onDelete }: { c: CanvasController; onSty
     <div ref={ref} className="bar" role="toolbar" aria-label="Selected bubble">
       {selected.size === 1 && <button type="button" onClick={() => c.edit(c.bubble([...selected][0]!)!.items[0]!.id)}>Edit</button>}
       <button type="button" onClick={onStyle}><Icon name="style" /> Style</button>
+      {selected.size < 3 && <button type="button" onClick={() => c.startLink()}><Icon name="arrow" /> {selected.size === 2 ? 'Link these' : 'Link to…'}</button>}
       <button type="button" onClick={onDelete}><Icon name="bin" /> Delete{selected.size > 1 ? ` ${selected.size}` : ''}</button>
+    </div>
+  )
+}
+
+/** Buttons beside the selected arrow. */
+export function LinkBar({ c }: { c: CanvasController }) {
+  const board = useStore(c.session.board)
+  const id = useStore(c.link)
+  const version = useStore(c.layoutVersion)
+  const view = useStore(c.view)
+  const ref = useRef<HTMLDivElement>(null)
+  const link = board.links.find(l => l.id === id)
+  useBeside(ref, () => {
+    const at = link && route(c, link)?.centre
+    if (!at || !c.root) return null
+    const r = c.root.getBoundingClientRect()
+    const [x, y] = [r.left + view.x + at[0] * view.z, r.top + view.y + at[1] * view.z]
+    return { left: x - (ref.current?.offsetWidth ?? 0) / 2, top: y - 10, bottom: y + 10 }
+  }, [link, version, view])
+  if (!link) return null
+  const kind = (value: m.LinkKind, name: string) => <button type="button" aria-label={name} title={name} aria-pressed={link.kind === value} onClick={() => c.session.act(doc => m.setLinkKind(doc, link.id, value))}><Icon name={value} /></button>
+  const leave = () => document.getElementById(`link-${link.id}`)?.focus()
+  return (
+    <div ref={ref} className="bar link-bar" role="toolbar" aria-label={describe(c, link)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); leave() } }}>
+      {kind('arrow', 'One-way arrow')}{kind('both', 'Two-way arrow')}{kind('line', 'Plain line')}
+      {link.kind === 'arrow' && <button type="button" onClick={() => c.session.act(doc => m.reverseLink(doc, link.id))}><Icon name="swap" /> Reverse</button>}
+      <button type="button" onClick={() => { c.session.act(doc => m.deleteLink(doc, link.id)); c.root?.focus({ preventScroll: true }) }}><Icon name="bin" /> Delete arrow</button>
+    </div>
+  )
+}
+
+/** Changes, adds or removes a date in a line. */
+export function DateCard({ c, id, n, onClose }: { c: CanvasController; id: string; n: number; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const now = useStore(c.today)
+  const [was] = useState(() => { const f = c.item(id); return (f && tidyDates(textOf(f.item.body))[n]?.day) ?? null })
+  const [value, setValue] = useState(was ?? now)
+  useBeside(ref, () => {
+    const line = document.getElementById(`item-${id}`)
+    const r = (line?.querySelector(`.date[data-n="${n}"]`) ?? line)?.getBoundingClientRect()
+    return r ? { left: r.left, top: r.top, bottom: r.bottom } : null
+  }, [id, n])
+  useEffect(() => {
+    ref.current?.querySelector('input')?.focus()
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose() }
+    addEventListener('pointerdown', away, true)
+    return () => removeEventListener('pointerdown', away, true)
+  }, [onClose])
+  const back = () => { onClose(); if (c.item(id)) c.edit(id) }
+  const save = (day: string | null) => { c.session.act(doc => m.setDate(doc, id, was ? n : Infinity, day)); back() }
+  const quick = (name: string, day: string) => <button type="button" title={formatDay(day)} onClick={() => save(day)}>{name}</button>
+  return (
+    <div ref={ref} className="bar date-card" role="dialog" aria-label={was ? 'Change date' : 'Add a date'} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); back() } }}>
+      <form onSubmit={e => { e.preventDefault(); if (isDay(value)) save(value); else notify('That date does not exist. Please check it.') }}>
+        <input type="date" aria-label="Date" value={value} min="1900-01-01" max="2099-12-31" onChange={e => setValue(e.target.value)} />
+        <button type="submit" className="primary">{was ? 'Change' : 'Add'}</button>
+      </form>
+      <div className="row">{quick('Today', now)}{quick('Tomorrow', addDays(now, 1))}{quick('In a week', addDays(now, 7))}{was && <button type="button" onClick={() => save(null)}>Remove date</button>}</div>
     </div>
   )
 }
@@ -108,7 +170,7 @@ export function FormatBar({ c, linkAsked, focusAsked }: { c: CanvasController; l
 }
 
 /** Everything that can be done to one line. Opens beside it, by pointer or Ctrl+full stop. */
-export function LineMenu({ c, id, onClose }: { c: CanvasController; id: string; onClose: () => void }) {
+export function LineMenu({ c, id, onClose, onCopy, onDate }: { c: CanvasController; id: string; onClose: () => void; onCopy: () => void; onDate: (n: number) => void }) {
   useStore(c.session.board)
   const ref = useRef<HTMLDivElement>(null)
   const found = c.item(id)
@@ -131,6 +193,7 @@ export function LineMenu({ c, id, onClose }: { c: CanvasController; id: string; 
   const act = (fn: Parameters<typeof c.session.act>[0]) => { c.session.act(fn); close() }
   const radio = (name: string, on: boolean, fn: Parameters<typeof c.session.act>[0]) => <button key={name} type="button" role="menuitemradio" aria-checked={on} onClick={() => act(fn)}>{name}</button>
   const entry = (name: string, fn: () => void, hint?: string) => <button type="button" role="menuitem" onClick={fn}>{name}{hint && <kbd>{hint}</kbd>}</button>
+  const hasDate = tidyDates(textOf(item.body)).length > 0
   const names = { note: 'Note', task: 'Task', question: 'Question', decision: 'Decision' }
   return (
     <div ref={ref} className="menu" role="menu" aria-label="Line options" onKeyDown={e => {
@@ -141,6 +204,10 @@ export function LineMenu({ c, id, onClose }: { c: CanvasController; id: string; 
       if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close() }
     }}>
       <div role="group" aria-label="Type"><p>Type</p>{m.ITEM_TYPES.map(t => radio(names[t], item.type === t, doc => m.setType(doc, id, t)))}</div>
+      <div role="group" aria-label="Line"><p>{item.kind === 'heading' ? 'Bubble' : 'Line'}</p>
+        {entry('Copy to…', onCopy)}
+        {entry(hasDate ? 'Change date…' : 'Add a date…', () => onDate(hasDate ? 0 : -1))}
+      </div>
       {item.kind !== 'heading' && <>
         <div role="group" aria-label="Layout"><p>Layout</p>
           {radio('Plain line', item.kind === 'item' && item.list === 'none', doc => { m.setKind(doc, id, 'item'); m.setList(doc, id, 'none') })}

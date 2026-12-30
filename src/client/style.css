@@ -77,13 +77,27 @@ dialog footer > :first-child:not(button) { margin-right: auto }
 .marquee { position: absolute; border: 1.5px solid var(--blue); background: rgb(29 95 168 / .1); pointer-events: none }
 
 .bubble { position: absolute; left: 0; top: 0; width: 0; height: 0; outline: none }
-.bubble svg { position: absolute; left: 0; top: 0; overflow: visible; cursor: grab }
+.bubble > svg { position: absolute; left: 0; top: 0; overflow: visible; cursor: grab }
 .bubble .halo { fill: none; stroke: #9cc3ec; stroke-width: 12; stroke-linejoin: round }
 .bubble:focus-visible .halo { stroke: #e08a00 }
 .tag { position: absolute; left: 0; top: 0; font-size: 14px; line-height: 20px; border: 1.5px solid; border-radius: 10px; padding: 0 8px; background: #fff; white-space: nowrap; pointer-events: none }
 .sticker { position: absolute; left: 0; top: 0; font-size: 34px; line-height: 1.2; pointer-events: none; width: max-content }
 .grip { position: absolute; left: 0; top: 0; width: 44px; display: grid; place-items: center; color: var(--soft); cursor: grab; opacity: 0; border-radius: 6px }
 .bubble:hover .grip, .bubble.on .grip { opacity: 1 }
+
+.handle { position: absolute; left: 0; top: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--blue); background: #fff; color: var(--blue); cursor: crosshair; opacity: 0 }
+.handle .glyph { width: 16px; height: 16px }
+.bubble:hover .handle, .bubble.on .handle { opacity: 1 }
+.canvas.linking, .canvas.linking * { cursor: crosshair }
+.links { position: absolute; left: 0; top: 0; overflow: visible; z-index: 0 }
+.links g { cursor: pointer; outline: none }
+.links path { fill: none }
+.links .reach { stroke: transparent; stroke-width: 20 }
+.links .stroke { stroke: #46525e; stroke-width: 3; stroke-linecap: round }
+.links .head { fill: #46525e }
+.links g:hover .stroke, .links g.on .stroke { stroke: var(--blue) } .links g:hover .head, .links g.on .head { fill: var(--blue) }
+.links g.on .stroke { stroke-width: 4.5 }
+.links g:focus-visible .reach { stroke: rgb(224 138 0 / .45) }
 
 .item { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; width: max-content; max-width: 320px; font-size: 17px; line-height: 1.4; cursor: text }
 .item.broad { max-width: 460px }
@@ -106,6 +120,17 @@ dialog footer > :first-child:not(button) { margin-right: auto }
 .text a { color: #1a4f8f; text-decoration: underline }
 mark, .highlight { background: #ffe58a; color: inherit }
 [data-colour=blue] { color: #1a4f8f } [data-colour=green] { color: #22592a } [data-colour=red] { color: #98221f } [data-colour=purple] { color: #5f3391 } [data-colour=orange] { color: #853a00 }
+/* Stronger fills need darker small print. */
+.item[data-look*=tinted] { --soft: #36424e; --blue: #174d89 }
+.item[data-look*=tinted] .mark.sign { color: #5c3f00 } .item[data-look*=tinted] .mark.sign.settled { color: #1f5224 }
+.item[data-look*=tinted] .answer { border-color: var(--soft) }
+.date { border-radius: 5px; padding: 0 3px; white-space: nowrap; box-decoration-break: clone; -webkit-box-decoration-break: clone; box-shadow: inset 0 0 0 1px rgb(31 41 51 / .28); cursor: pointer }
+.item[data-look*=large] .date { white-space: normal }
+.date[data-note] { padding: 0 5px; font-weight: 600 }
+.date[data-note]::after { content: ' · ' attr(data-note); font-weight: 400; font-size: .86em }
+.date.soon { background: #ffd766; color: #3d2b00 }
+.date.today { background: #ff9d42; color: #331600; box-shadow: inset 0 0 0 2px #b04a00 }
+.date.late { background: #b3261e; color: #fff; box-shadow: none }
 .mark { flex: none; width: 24px; padding: 0; border: 0; background: none; justify-content: flex-start; margin-top: 3px; min-height: 20px; border-radius: 3px }
 .mark:hover:not(:disabled) { background: none }
 .mark.plain { margin-top: 1px; min-height: 0; color: var(--soft) }
@@ -137,9 +162,18 @@ button.under.quiet { display: block }
 .choice.text-choice { padding: 3px 10px } .choice.emoji { font-size: 20px }
 .choice.named { justify-content: flex-start; padding: 3px 8px; min-height: 32px; max-width: 145px } .choice .caption { overflow: hidden; text-overflow: ellipsis }
 .choice.named:has(> :only-child)::after { content: 'None' }
+div.colours { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin: 7px 0 } .colours .choice { min-width: 0; padding: 0 }
+.colours .swatch { width: 22px; height: 22px }
+.palettes .choice { flex-direction: column; gap: 2px; align-items: stretch; width: calc((100% - 10px) / 3); text-align: center }
+.strip { display: flex; height: 10px; border-radius: 3px; overflow: hidden; border: 1px solid var(--line) } .strip i { flex: 1 }
+.setting { display: grid; gap: 3px } .setting input[type=number] { width: 80px }
+.date-card { flex-direction: column; padding: 8px; gap: 6px } .date-card .row button { border-color: var(--line) }
+.copy-list { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: grid; gap: 2px }
+.copy-list label { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; overflow-wrap: anywhere } .copy-list label.inner { padding-left: 26px }
 .swatch { width: 18px; height: 18px; border: 2.5px solid; border-radius: 6px; flex: none }
 .sample { width: 40px; height: 30px; fill: #f4f9fe; stroke: var(--blue); stroke-width: 2.5; stroke-linejoin: round }
 .line-sample { width: 34px; border-top: 3px solid var(--ink) } .line-sample.dashed { border-top-style: dashed } .line-sample.double { border-top: 6px double } .line-sample.thick { border-top-width: 6px }
+.pen { width: 40px; height: 28px; fill: none; stroke: var(--ink); stroke-linecap: round }
 .category { display: flex; align-items: center; gap: 8px } .category input { flex: 1; min-width: 0; padding: 4px 8px }
 .menu { padding: 6px; width: 250px; max-height: calc(100% - 16px); overflow: auto }
 .menu p { font-size: 13px; color: var(--soft); padding: 5px 8px 2px }

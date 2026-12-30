@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import * as m from '../../src/shared/model'
 import { keyBetween } from '../../src/shared/order'
 import { plain, textOf } from '../../src/shared/richtext'
+import { cleanShortcuts, DEFAULT_SHORTCUTS } from '../../src/shared/shortcuts'
 
 const me = { id: 'u1', name: 'Sam' }
 const setup = (...lines: m.PlannedItem[]) => {
@@ -141,5 +142,74 @@ describe('styles', () => {
     expect(m.readBoard(doc).bubbles[0]).toMatchObject({ category: null, style: { shape: 'cloud', sticker: '🚀', font: 'plain' } })
     m.resetStyle(doc, [bubble])
     expect(m.readBoard(doc).bubbles[0]!.style.shape).toBe('rounded')
+  })
+})
+
+describe('copying lines', () => {
+  const two = () => {
+    const a = setup(line('Task list', 0, 'section'), { ...line('Call Priya', 1), type: 'task', done: true }, line('about hours', 2))
+    const { bubble: b, heading } = m.createBubble(a.doc, me, { x: 0, y: 0, runs: plain('Other') })
+    m.addLines(a.doc, me, b, heading, [line('first'), line('Later', 0, 'section'), line('old', 1)])
+    return { ...a, b }
+  }
+  it('copies a task and what is under it to several places, unticked, in one undo', () => {
+    const { doc, bubble, b } = two()
+    const undo = undoFor(doc)
+    const made = m.copyLine(doc, me, id(doc, 'Call Priya'), [{ bubble: b, section: null }, { bubble: b, section: id(doc, 'Later') }])
+    expect(made).toHaveLength(2)
+    expect(show(doc, b)).toEqual(['Other', 'first', '#Later', '>old', '>Call Priya', '>>about hours', 'Call Priya', '>about hours'])
+    expect(show(doc, bubble)).toEqual(['Title', '#Task list', '>Call Priya', '>>about hours'])
+    const copies = m.itemsIn(doc, b).filter(i => made.includes(i.id))
+    expect(copies.map(i => [i.type, i.done])).toEqual([['task', null], ['task', null]])
+    undo.undo()
+    expect(show(doc, b)).toEqual(['Other', 'first', '#Later', '>old'])
+  })
+  it('copies sections and whole bubbles without nesting sections', () => {
+    const { doc, bubble, b } = two()
+    m.copyLine(doc, me, id(doc, 'Later'), [{ bubble, section: id(doc, 'Task list') }])
+    expect(show(doc, bubble)).toEqual(['Title', '#Task list', '>Call Priya', '>>about hours', '#Later', '>old'])
+    m.copyLine(doc, me, m.itemsIn(doc, b)[0]!.id, [{ bubble, section: null }])
+    expect(show(doc, bubble).slice(6)).toEqual(['#Other', '>first', '#Later', '>old'])
+  })
+})
+
+describe('arrows', () => {
+  it('link once, reverse, hide with a deleted bubble and come back with it', () => {
+    const { doc, bubble } = setup()
+    const { bubble: b } = m.createBubble(doc, me, { x: 0, y: 0, runs: plain('B') })
+    const link = m.addLink(doc, bubble, b)!
+    expect(m.addLink(doc, bubble, b)).toBe(link)
+    expect(m.addLink(doc, bubble, bubble)).toBe(null)
+    m.reverseLink(doc, link); m.setLinkKind(doc, link, 'both')
+    expect(m.readBoard(doc).links).toEqual([{ id: link, from: b, to: bubble, kind: 'both' }])
+    m.deleteBubbles(doc, [b]); expect(m.readBoard(doc).links).toEqual([])
+    m.restoreBubble(doc, b); expect(m.readBoard(doc).links).toHaveLength(1)
+    m.deleteBubbles(doc, [b]); m.purge(doc, Date.now() + 40 * 86_400_000); expect(m.linksMap(doc).size).toBe(0)
+  })
+})
+
+describe('dates in lines', () => {
+  it('are written the same way when pasted, and can be changed, removed and added', () => {
+    const { doc } = setup(line('Pay by 5/1/2027 or 7 Jan 2027 please'))
+    const it = () => m.readBoard(doc).bubbles[0]!.items[1]!
+    expect(textOf(it().body)).toBe('Pay by Tue 5 Jan 2027 or Thu 7 Jan 2027 please')
+    m.setDate(doc, it().id, 1, '2027-02-01'); expect(textOf(it().body)).toBe('Pay by Tue 5 Jan 2027 or Mon 1 Feb 2027 please')
+    m.setDate(doc, it().id, 0, null); expect(textOf(it().body)).toBe('Pay by or Mon 1 Feb 2027 please')
+    m.setDate(doc, it().id, Infinity, '2027-03-01'); expect(textOf(it().body)).toBe('Pay by or Mon 1 Feb 2027 please Mon 1 Mar 2027')
+  })
+})
+
+describe('colours and settings', () => {
+  it('fall back safely when unknown', () => {
+    const { doc, bubble } = setup()
+    m.setColour(doc, [bubble], 'pastel-3'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe('pastel-3')
+    m.recolour(doc, 'ocean'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe('ocean-3')
+    m.setColour(doc, [bubble], 'pastel-99'); expect(m.readBoard(doc).bubbles[0]!.colour).toBe(null)
+    m.settingsMap(doc).set('warnDays', -4); m.settingsMap(doc).set('palette', 'neon')
+    expect(m.readBoard(doc).settings).toEqual(m.DEFAULT_SETTINGS)
+  })
+  it('keep a person’s shortcuts when a new action would take one of their keys', () => {
+    const old: Record<string, string> = { ...DEFAULT_SHORTCUTS, newBubble: 'l' }; delete old.link
+    expect(cleanShortcuts(old)).toMatchObject({ newBubble: 'l', link: 'alt+l' })
   })
 })

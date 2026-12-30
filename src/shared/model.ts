@@ -1,7 +1,8 @@
 import * as Y from 'yjs'
+import { formatDay, formatRuns, MAX_WARN_DAYS, tidyDates, type Day } from './dates'
 import { keyBetween } from './order'
 import { appendRuns, fillBody, makeBody, runsOf, textOf, type Run } from './richtext'
-import { CATEGORY_IDS, DEFAULT_CATEGORY_NAMES, readStyle, type BubbleStyle, type CategoryId } from './styles'
+import { CATEGORY_IDS, DEFAULT_CATEGORY_NAMES, inPalette, isColour, PALETTE_IDS, readStyle, type BubbleStyle, type CategoryId, type ColourId, type PaletteId } from './styles'
 
 /** Version of the document layout. Raise it with any change that older code could not read. */
 export const SCHEMA_VERSION = 1
@@ -37,13 +38,22 @@ export interface Item {
   created: Stamp
   body: Y.XmlFragment
 }
-export interface Bubble { id: string; x: number; y: number; category: CategoryId | null; style: BubbleStyle; items: Item[]; created: Stamp }
-export interface Board { bubbles: Bubble[]; categories: Record<CategoryId, string>; deleted: { id: string; title: string; at: number }[] }
+export interface Bubble { id: string; x: number; y: number; category: CategoryId | null; /** The bubble's own colour, or null to use its category's. */ colour: ColourId | null; style: BubbleStyle; items: Item[]; created: Stamp }
+export const LINK_KINDS = ['arrow', 'both', 'line'] as const
+export type LinkKind = (typeof LINK_KINDS)[number]
+/** An arrow between two bubbles. It shows a relationship and nothing more. */
+export interface Link { id: string; from: string; to: string; kind: LinkKind }
+/** Choices that belong to the board, so everyone on it sees the same thing. */
+export interface Settings { /** Days before a date when it starts to stand out. */ warnDays: number; /** Keep bubbles of one colour beside each other. */ together: boolean; /** The colours on offer. */ palette: PaletteId }
+export const DEFAULT_SETTINGS: Settings = { warnDays: 3, together: false, palette: 'pastel' }
+export interface Board { bubbles: Bubble[]; links: Link[]; settings: Settings; categories: Record<CategoryId, string>; deleted: { id: string; title: string; at: number }[] }
 
 type YMap = Y.Map<unknown>
 export const itemsMap = (doc: Y.Doc) => doc.getMap<YMap>('items')
 export const bubblesMap = (doc: Y.Doc) => doc.getMap<YMap>('bubbles')
 export const categoriesMap = (doc: Y.Doc) => doc.getMap<string>('categories')
+export const linksMap = (doc: Y.Doc) => doc.getMap<YMap>('links')
+export const settingsMap = (doc: Y.Doc) => doc.getMap<unknown>('settings')
 export const metaMap = (doc: Y.Doc) => doc.getMap<unknown>('meta')
 const change = <T>(doc: Y.Doc, fn: () => T): T => doc.transact(fn, LOCAL)
 const newId = () => crypto.randomUUID()
@@ -116,9 +126,18 @@ function liveByBubble(doc: Y.Doc) {
   return out
 }
 
+function readSettings(doc: Y.Doc): Settings {
+  const map = settingsMap(doc)
+  const [days, palette] = [map.get('warnDays'), map.get('palette') as PaletteId]
+  return {
+    warnDays: typeof days === 'number' && Number.isInteger(days) && days >= 0 && days <= MAX_WARN_DAYS ? days : DEFAULT_SETTINGS.warnDays,
+    together: map.get('together') === true, palette: PALETTE_IDS.includes(palette) ? palette : DEFAULT_SETTINGS.palette,
+  }
+}
+
 export function readBoard(doc: Y.Doc): Board {
   const groups = liveByBubble(doc)
-  const board: Board = { bubbles: [], deleted: [], categories: { ...DEFAULT_CATEGORY_NAMES } }
+  const board: Board = { bubbles: [], links: [], settings: readSettings(doc), deleted: [], categories: { ...DEFAULT_CATEGORY_NAMES } }
   bubblesMap(doc).forEach((m, id) => {
     const items = readItems(groups.get(id) ?? new Map())
     const deletedAt = m.get('deletedAt') as number | undefined
@@ -127,13 +146,21 @@ export function readBoard(doc: Y.Doc): Board {
       return
     }
     const category = m.get('category') as CategoryId | undefined
+    const colour = m.get('colour')
     board.bubbles.push({
       id, x: m.get('x') as number, y: m.get('y') as number, items, created: m.get('created') as Stamp,
-      category: category && CATEGORY_IDS.includes(category) ? category : null, style: readStyle(Object.fromEntries(m.entries())),
+      category: category && CATEGORY_IDS.includes(category) ? category : null, colour: isColour(colour) ? colour : null, style: readStyle(Object.fromEntries(m.entries())),
     })
   })
   // A steady order that does not depend on where bubbles sit or who created them first on the network.
   board.bubbles.sort((a, b) => a.created.at - b.created.at || (a.id < b.id ? -1 : 1))
+  const live = new Set(board.bubbles.map(b => b.id))
+  // An arrow to a deleted bubble is hidden, and comes back if the bubble does.
+  linksMap(doc).forEach((m, id) => {
+    const [from, to, kind] = [m.get('from') as string, m.get('to') as string, m.get('kind') as LinkKind]
+    if (live.has(from) && live.has(to) && from !== to) board.links.push({ id, from, to, kind: LINK_KINDS.includes(kind) ? kind : 'arrow' })
+  })
+  board.links.sort((a, b) => (a.id < b.id ? -1 : 1))
   board.deleted.sort((a, b) => b.at - a.at)
   for (const id of CATEGORY_IDS) board.categories[id] = categoriesMap(doc).get(id) ?? DEFAULT_CATEGORY_NAMES[id]
   return board
@@ -367,10 +394,109 @@ export function moveBubbles(doc: Y.Doc, places: { id: string; x: number; y: numb
 const eachBubble = (doc: Y.Doc, ids: string[], fn: (m: YMap) => void) => change(doc, () => ids.forEach(id => { const m = bubblesMap(doc).get(id); if (isLive(m)) fn(m) }))
 export const setCategory = (doc: Y.Doc, ids: string[], category: CategoryId | null) => eachBubble(doc, ids, m => { if (category) m.set('category', category); else m.delete('category') })
 export const setStyle = (doc: Y.Doc, ids: string[], style: Partial<BubbleStyle>) => eachBubble(doc, ids, m => Object.entries(style).forEach(([k, v]) => m.set(k, v)))
-export const resetStyle = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => ['shape', 'outline', 'font', 'size', 'align', 'sticker'].forEach(k => m.delete(k)))
+export const resetStyle = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => ['shape', 'outline', 'font', 'size', 'align', 'sticker', 'colour'].forEach(k => m.delete(k)))
+export const setColour = (doc: Y.Doc, ids: string[], colour: ColourId | null) => eachBubble(doc, ids, m => { if (colour) m.set('colour', colour); else m.delete('colour') })
+/** Gives every bubble the matching colour from one palette. Bubbles that looked alike still do. */
+export const recolour = (doc: Y.Doc, palette: PaletteId) => change(doc, () => { for (const b of readBoard(doc).bubbles) setColour(doc, [b.id], inPalette(palette, b)) })
 export const deleteBubbles = (doc: Y.Doc, ids: string[]) => eachBubble(doc, ids, m => m.set('deletedAt', Date.now()))
 export const restoreBubble = (doc: Y.Doc, id: string) => change(doc, () => { bubblesMap(doc).get(id)?.delete('deletedAt') })
 export const renameCategory = (doc: Y.Doc, id: CategoryId, name: string) => change(doc, () => { categoriesMap(doc).set(id, name.trim().slice(0, 40) || DEFAULT_CATEGORY_NAMES[id]) })
+
+export const setSettings = (doc: Y.Doc, next: Partial<Settings>) => change(doc, () => Object.entries(next).forEach(([k, v]) => settingsMap(doc).set(k, v)))
+
+// ---------- Arrows ----------
+
+/** Links two bubbles. If they are already linked the same way round, that link is returned. */
+export function addLink(doc: Y.Doc, from: string, to: string): string | null {
+  return change(doc, () => {
+    if (from === to || !isLive(bubblesMap(doc).get(from)) || !isLive(bubblesMap(doc).get(to))) return null
+    const same = readBoard(doc).links.find(l => (l.from === from && l.to === to) || (l.kind !== 'arrow' && l.from === to && l.to === from))
+    if (same) return same.id
+    const id = newId()
+    linksMap(doc).set(id, new Y.Map<unknown>([['from', from], ['to', to], ['kind', 'arrow']]))
+    return id
+  })
+}
+export const setLinkKind = (doc: Y.Doc, id: string, kind: LinkKind) => change(doc, () => { linksMap(doc).get(id)?.set('kind', kind) })
+export const reverseLink = (doc: Y.Doc, id: string) => change(doc, () => {
+  const m = linksMap(doc).get(id)
+  if (!m) return
+  const [from, to] = [m.get('from'), m.get('to')]
+  m.set('from', to); m.set('to', from)
+})
+export const deleteLink = (doc: Y.Doc, id: string) => change(doc, () => { linksMap(doc).delete(id) })
+
+// ---------- Copying lines ----------
+
+/** Where a copy goes: the end of a bubble, or the end of one of its sections. */
+export interface CopyTarget { bubble: string; section: string | null }
+
+/**
+ * Copies a line, and everything under it, to one or more places. The original is untouched.
+ * Copies start afresh: tasks are not ticked, and answers and agreements stay with the original.
+ * A copied heading becomes a section that holds the bubble's lines.
+ */
+export function copyLine(doc: Y.Doc, by: Person, id: string, targets: CopyTarget[]): string[] {
+  return change(doc, () => {
+    const found = find(doc, id)
+    if (!found) return []
+    const { item, list } = found
+    interface Copy { spec: NewItem; under: Copy[] }
+    const copy = (i: Item): Copy => ({
+      spec: { kind: i.kind === 'heading' ? 'section' : i.kind, type: i.type, list: i.list, runs: runsOf(i.body) },
+      under: siblings(list, i.id).map(copy),
+    })
+    const root = copy(item)
+    const roots = [root]
+    if (item.kind === 'heading') for (const top of siblings(list, null)) (top.kind === 'section' ? roots : root.under).push(copy(top))
+    const now = Date.now()
+    const put = (c: Copy, bubble: string, parent: string | null, after: string | null): { id: string; order: string } => {
+      const order = keyBetween(after, null)
+      const made = putItem(doc, { bubble, parent, order }, by, c.spec, now)
+      let last: string | null = null
+      for (const child of c.under) last = put(child, bubble, made, last).order
+      return { id: made, order }
+    }
+    return targets.flatMap(({ bubble, section }) => {
+      if (!isLive(bubblesMap(doc).get(bubble))) return []
+      const there = itemsIn(doc, bubble)
+      // A section cannot sit inside another, so it goes at the end of the bubble.
+      const parent = root.spec.kind === 'item' && there.some(i => i.id === section && i.kind === 'section') ? section : null
+      let last = siblings(there, parent).at(-1)?.order ?? null
+      return roots.map(c => { const made = put(c, bubble, parent, last); last = made.order; return made.id })
+    })
+  })
+}
+
+// ---------- Dates ----------
+
+/** Changes or removes the nth date in a line. With no such date, adds one to the end. */
+export function setDate(doc: Y.Doc, id: string, n: number, day: Day | null) {
+  change(doc, () => {
+    const m = itemsMap(doc).get(id)
+    if (!isLive(m)) return
+    const body = m.get('body') as Y.XmlFragment
+    let seen = 0
+    for (const block of body.toArray()) for (const node of block instanceof Y.XmlElement ? block.toArray() : []) {
+      if (!(node instanceof Y.XmlText)) continue
+      const ops = node.toDelta() as { insert: string; attributes?: object }[]
+      const text = ops.map(o => o.insert).join('')
+      for (const d of tidyDates(text)) {
+        if (seen++ !== n) continue
+        let at = 0
+        const marks = ops.find(o => (at += o.insert.length) > d.from)?.attributes ?? {}
+        if (day) { node.delete(d.from, d.to - d.from); node.insert(d.from, formatDay(day), marks); return }
+        // The space before goes too, so that no double space is left behind.
+        const from = text[d.from - 1] === ' ' ? d.from - 1 : d.from
+        node.delete(from, d.to - from)
+        return
+      }
+    }
+    if (!day) return
+    const text = textOf(body)
+    appendRuns(body, [{ text: (text && !/\s$/.test(text) ? ' ' : '') + formatDay(day) }])
+  })
+}
 
 /** Drops a bubble nobody typed in. It leaves nothing behind to recover. */
 export function discardEmpty(doc: Y.Doc, id: string): boolean {
@@ -389,6 +515,7 @@ export function purge(doc: Y.Doc, now = Date.now()): number {
     const gone = new Set([...bubblesMap(doc)].filter(([, m]) => old(m)).map(([id]) => id))
     for (const [id, m] of [...itemsMap(doc)]) if (old(m) || gone.has(placeOf(m).bubble)) { itemsMap(doc).delete(id); removed++ }
     for (const id of gone) { bubblesMap(doc).delete(id); removed++ }
+    for (const [id, m] of [...linksMap(doc)]) if (![m.get('from'), m.get('to')].every(end => bubblesMap(doc).has(end as string))) { linksMap(doc).delete(id); removed++ }
   })
   return removed
 }
@@ -398,12 +525,14 @@ export function purge(doc: Y.Doc, now = Date.now()): number {
 export interface PlannedItem extends NewItem { depth: number }
 export interface PlannedBubble { heading: NewItem; items: PlannedItem[] }
 
+const withDates = <T extends NewItem>(item: T): T => (item.runs ? { ...item, runs: formatRuns(item.runs) } : item)
+
 /** Adds reviewed bubbles in one change, so one undo removes them all. */
 export function addPlanned(doc: Y.Doc, by: Person, plans: PlannedBubble[], place: (index: number) => { x: number; y: number }): string[] {
   const now = Date.now()
   return change(doc, () => plans.map((plan, index) => {
     // A millisecond apart, so that bubbles are read out in the order they were pasted.
-    const { bubble, heading } = createBubble(doc, by, { ...place(index), ...plan.heading, at: now + index })
+    const { bubble, heading } = createBubble(doc, by, { ...place(index), ...withDates(plan.heading), at: now + index })
     addLines(doc, by, bubble, heading, plan.items)
     return bubble
   }))
@@ -428,7 +557,7 @@ export function addLines(doc: Y.Doc, by: Person, bubble: string, afterId: string
       if (parent === null) order = topOrder = keyBetween(topOrder, next)
       else { order = keyBetween(last.get(parent) ?? null, null); last.set(parent, order) }
       trail.length = depth
-      trail.push(putItem(doc, { bubble, parent, order }, by, line, Date.now()))
+      trail.push(putItem(doc, { bubble, parent, order }, by, withDates(line), Date.now()))
     }
   })
 }

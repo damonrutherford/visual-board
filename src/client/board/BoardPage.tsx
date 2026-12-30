@@ -14,9 +14,11 @@ import { PasteDialog } from '../ui/PasteDialog'
 import { day, Dialog, Icon, notify } from '../ui/bits'
 import { Canvas } from './CanvasView'
 import { CanvasController } from './canvas'
-import { BubbleBar, FormatBar, LineMenu } from './Floating'
+import { CopyDialog } from './CopyDialog'
+import { BubbleBar, DateCard, FormatBar, LineMenu, LinkBar } from './Floating'
 import type { Hooks } from './editor'
 import { BoardSession } from './session'
+import { SettingsPanel } from './SettingsPanel'
 import { StylePanel } from './StylePanel'
 
 interface Props { info: BoardInfo; user: User; shortcuts: Shortcuts; onShortcuts: (s: Shortcuts) => Promise<void>; onLeave: () => void; onCapture: (board: string, plans: m.PlannedBubble[]) => Promise<void> }
@@ -34,7 +36,7 @@ export function BoardPage(props: Props) {
   return c ? <Loaded c={c} {...props} /> : null
 }
 
-type Open = null | 'style' | 'categories' | 'deleted' | 'help' | { delete: string[] } | { menu: string } | { paste: Line[]; at: string | null } | { capture: BoardInfo[] }
+type Open = null | 'style' | 'settings' | { copy: string } | { date: string; n: number } | 'categories' | 'deleted' | 'help' | { delete: string[] } | { menu: string } | { paste: Line[]; at: string | null } | { capture: BoardInfo[] }
 
 function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props & { c: CanvasController }) {
   const { session } = c
@@ -45,6 +47,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
   const view = useStore(c.view)
   const selected = useStore(c.selected)
   const editing = useStore(c.editing)
+  const linking = useStore(c.linking)
   const [everReady, setEverReady] = useState(false)
   if (phase === 'ready' && !everReady) setEverReady(true)
   const [name, setName] = useState(info.name)
@@ -52,7 +55,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
   const [asks, setAsks] = useState({ link: 0, format: 0 })
   const close = useCallback(() => setOpen(null), [])
   const hooks = useMemo<Hooks>(() => ({
-    onPaste: (paste, at) => setOpen({ paste, at }), onMenu: menu => setOpen({ menu }), notify,
+    onPaste: (paste, at) => setOpen({ paste, at }), onMenu: menu => setOpen({ menu }), onDate: (date, n) => setOpen({ date, n }), notify,
     onFormat: () => setAsks(a => ({ ...a, format: a.format + 1 })), onLink: () => setAsks(a => ({ ...a, link: a.link + 1 })),
   }), [])
 
@@ -81,6 +84,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
     if (action === 'newBubble') c.newBubble()
     else if (action === 'quickCapture') void capture()
     else if (action === 'styles') { if (c.selected.get().size) setOpen('style'); else notify('Select a bubble first.') }
+    else if (action === 'link') c.startLink()
     else if (action === 'fit') c.fit()
     else if (action === 'zoomIn') c.zoomBy(1.25)
     else if (action === 'zoomOut') c.zoomBy(0.8)
@@ -111,6 +115,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
   if (phase === 'refused') return <main className="centre"><h1>This board is no longer available</h1><p>{WEB ? 'It has been deleted. You can restore it from your boards for 30 days.' : 'It may have been deleted, or you may be signed out.'}</p><button className="primary" onClick={onLeave}>Go to your boards</button></main>
   const status = { saved: 'Saved', saving: 'Saving…', offline: 'Offline. Keep this tab open', failed: 'Not saved. Keep this tab open' }[save]
   const menuFor = open && typeof open === 'object' && 'menu' in open ? open.menu : null
+  const dateFor = open && typeof open === 'object' && 'date' in open ? open : null
   return (
     <div className="board" onPaste={onPasteCanvas}>
       <header className="top">
@@ -121,6 +126,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
         <button type="button" className="icon" aria-label="Undo" title="Undo" disabled={!history.undo} onClick={() => session.undo.undo()}><Icon name="undo" /></button>
         <button type="button" className="icon" aria-label="Redo" title="Redo" disabled={!history.redo} onClick={() => session.undo.redo()}><Icon name="redo" /></button>
         <button type="button" aria-expanded={open === 'categories'} onClick={() => setOpen(open === 'categories' ? null : 'categories')}>Categories</button>
+        <button type="button" aria-expanded={open === 'settings'} onClick={() => setOpen(open === 'settings' ? null : 'settings')}>Board settings</button>
         <button type="button" onClick={() => setOpen('deleted')}>Deleted</button>
         <button type="button" onClick={() => void capture()}>Quick capture</button>
         <button type="button" className="primary" disabled={!everReady} onClick={() => c.newBubble()}><Icon name="plus" /> New bubble</button>
@@ -130,10 +136,14 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
           <Canvas c={c} hooks={hooks} shortcuts={shortcuts} onAction={onAction} onDelete={askDelete} />
           {!board.bubbles.length && <div className="empty"><h2>Start with a thought</h2><p>Double-click anywhere, press {shown(shortcuts.newBubble)}, or paste a list.</p></div>}
           {open !== 'style' && !menuFor && <BubbleBar c={c} onStyle={() => setOpen('style')} onDelete={askDelete} />}
-          {!menuFor && <FormatBar c={c} linkAsked={asks.link} focusAsked={asks.format} />}
-          {menuFor && <LineMenu key={menuFor} c={c} id={menuFor} onClose={close} />}
+          <LinkBar c={c} />
+          {!menuFor && !dateFor && <FormatBar c={c} linkAsked={asks.link} focusAsked={asks.format} />}
+          {menuFor && <LineMenu key={menuFor} c={c} id={menuFor} onClose={close} onCopy={() => setOpen({ copy: menuFor })} onDate={n => setOpen({ date: menuFor, n })} />}
+          {dateFor && <DateCard key={`${dateFor.date} ${dateFor.n}`} c={c} id={dateFor.date} n={dateFor.n} onClose={close} />}
           {open === 'style' && selected.size > 0 && <StylePanel c={c} onClose={() => { close(); c.focusSelection() }} />}
           {open === 'categories' && <Categories c={c} onClose={close} />}
+          {open === 'settings' && <SettingsPanel c={c} onClose={close} />}
+          {linking && <div className="hint"><span>Choose the bubble to link to. Click it, or use the arrow keys and Enter</span><button type="button" onClick={() => { c.linking.set(null); c.select([linking.from]) }}>Cancel <kbd>Esc</kbd></button></div>}
           {editing && !menuFor && <div className="hint"><span>Enter for a new line, Tab to indent, Ctrl/⌘ + . for options</span><button type="button" onPointerDown={e => e.preventDefault()} onClick={() => c.stopEditing()}>Done <kbd>Esc</kbd></button></div>}
           <div className="zoom" role="toolbar" aria-label="Zoom">
             <button type="button" className="icon" aria-label="Zoom out" onClick={() => c.zoomBy(0.8)}><Icon name="minus" /></button>
@@ -144,6 +154,7 @@ function Loaded({ c, info, shortcuts, onShortcuts, onLeave, onCapture }: Props &
           </div>
         </>}
       </div>
+      {open && typeof open === 'object' && 'copy' in open && <CopyDialog c={c} id={open.copy} onClose={close} />}
       {open === 'help' && <HelpDialog shortcuts={shortcuts} onSave={onShortcuts} onClose={close} />}
       {open === 'deleted' && <Dialog title="Deleted bubbles" onClose={close}>
         <p>Deleted bubbles can be restored for {m.RECOVERY_DAYS} days.</p>

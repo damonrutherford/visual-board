@@ -51,3 +51,27 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - A backup file is included now, ahead of the exports planned for Beta 2, because clearing browser data would otherwise lose every board.
 - Opening a backup combines it with a board that is already there. It never replaces newer work.
 - **Open, for Damon:** whether the repository becomes public or moves to a paid plan. GitHub's free plan offers Pages only for public repositories.
+
+## 30 December 2026: colours, marker pen, copying, dates, spacing and arrows
+
+**Decided by Damon**
+
+- A bubble can have its own colour. Its category stays as a label. This replaces the decision of 27 December that colour comes only from the category.
+- Choosing a palette changes the colours on offer. "Recolour whole board" is a separate button. The palettes are Pastel, Fluoro, Bold, Earthy, Ocean and Greyscale.
+- The marker pen goes round the whole bubble, in three widths, and its ends cross.
+- "Copy to…" copies a line and what is under it to one or several bubbles or sections. Copied tasks start unticked.
+- Dates in any line become "Tue 5 Jan 2027", day first. Amber within the board's days of warning (3 at first), orange on the day, red after. Ticking a task clears it.
+- A dropped bubble slides to free space. A growing one moves its neighbours. Old overlaps are sorted out on opening, with Undo. A board setting keeps bubbles of one colour together.
+- Arrows were planned for Phase 4 and date warnings for Phase 3. Both are partly built now at Damon's request.
+
+**Choices made while building**
+
+- A date is kept as the words in the line and nowhere else. There is one record of it, it copies and exports with the text, and older copies of the app still show it. Owners, reminders and My Tasks in Phase 3 can read it from there.
+- A date with no year means the next one, unless it was within the last 30 days. "24/7" is left alone. Undo brings back what was typed, and it is not changed again while the board stays open there.
+- "Today" follows the reader's device. The brief's time zone for each board is still to do.
+- Warnings are given in words ("in 2 days", "3 days over") as well as colour. An answered question clears its warning, like a ticked task.
+- With colours kept together, bubbles with no colour or category stay where they are. A bubble dragged away from its colour returns, with a message saying why.
+- Only a person's own change makes bubbles move. Undo, redo, trying out a style and changes from another tab do not.
+- Moving a bubble by keyboard steps over whatever is in the way.
+- Arrows are drawn behind bubbles so they never cover words. Deleting a bubble hides its arrows, and restoring it brings them back.
+- New information is stored beside the old in the same document format, so existing boards and backups open unchanged.

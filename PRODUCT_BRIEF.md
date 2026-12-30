@@ -1,6 +1,6 @@
 # Visual Board | Product and development brief
 
-Edition 3 · 27 December 2026 · Working title · Desktop and laptop web application
+Edition 4 · 30 December 2026 · Working title · Desktop and laptop web application
 
 ## 1. Product outcome
 
@@ -18,7 +18,7 @@ Open on a private or shared board. Reserve most of the window for a pannable, zo
 
 Combine a sketchbook and a professional whiteboard. The default is the clean whiteboard: white background, smooth rounded rings, blue ink and a conventional sans serif throughout. Offer warm paper and an expressive sketchbook, with irregular rings and handwritten headings such as Patrick Hand, as other themes. Provide typography preferences. Test long titles, numbers, accents, contrast, keyboard focus and reduced motion.
 
-Give each board eight accessible category colours with editable names in a shared legend. Keep category colour separate from the progress stroke, priority flag and deadline icon. Support filtering by colour, status, owner, priority and deadline. Use text and icons alongside colour. Prefer a calm static warning to a pulsing border.
+Give each board eight accessible category colours with editable names in a shared legend. A bubble may also have a colour of its own (see below). Keep category colour separate from the progress stroke, priority flag and deadline icon. Support filtering by colour, status, owner, priority and deadline. Use text and icons alongside colour. Prefer a calm static warning to a pulsing border.
 
 ### Bubble and text styles
 
@@ -27,7 +27,8 @@ Let people change how a bubble looks, from plain to playful. A new bubble uses t
 | Option | Choices |
 | --- | --- |
 | Shape | Rounded, hand-drawn, cloud, burst, sticky note, speech bubble |
-| Outline | Solid, dashed, double, thick |
+| Colour | The category's, or one from a palette: Pastel, Fluoro, Bold, Earthy, Ocean or Greyscale |
+| Outline | Solid, dashed, double, thick, and a marker pen in three widths whose ends cross |
 | Fill | Plain, tinted, dots, stripes |
 | Heading font | Four bundled fonts, from conventional to handwritten |
 | Text size and alignment | Small, medium or large; left or centred |
@@ -35,7 +36,7 @@ Let people change how a bubble looks, from plain to playful. A new bubble uses t
 | Sticker | One emoji on the corner |
 
 - **Shared:** a bubble's style is board content. Everyone sees it, editors change it, and undo covers it. A theme stays personal and sets the look only where a bubble has no style of its own.
-- **Colour means category:** outline and fill colour always come from the category, with its name shown as a label. Styles change shape and pattern, never category colour. Text colour applies to selected words only.
+- **Colour is a free choice:** a bubble takes its category's colour until it is given its own. The category stays as a named label, so sorting and filtering by category must use the label, never the colour. Choosing a palette changes the colours on offer; a separate button recolours the board. Text colour applies to selected words only.
 - **Reserved signals:** strikethrough is kept for completed tasks. Warning icons, priority flags and the progress stroke look the same on every shape. Stickers carry no meaning and cannot cover them.
 - **Plain view:** a personal setting hides fonts, patterns, stickers and shapes without moving anything.
 - **Fit:** every shape grows outwards from its text and never clips it. Changing shape or size keeps the text where it is.
@@ -65,7 +66,7 @@ Make conversion available in place. Preserve content and history. Preview loss o
 
 Count completed actionable leaves divided by all actionable leaves. A task with actionable descendants displays derived progress and contributes no extra unit. A parent completes when its children do, and ticking it offers to complete the remaining children. Count a standalone heading task once. Do not count questions, notes, decisions or linked references. Recalculate on move, conversion and reopening. Omit the progress stroke when there are no tasks. Show a count such as 3/5 alongside the arc. Keep totals stable under personal filters.
 
-Use an editable board time zone. Each task follows its own board's time zone, shown in My Tasks where it differs from the reader's. Default to amber within three calendar days, orange today and red overdue after local day-end. Show an icon and label on incomplete dated items. Surface the most urgent warning and counts even on collapsed bubbles. Selecting it reveals the affected items. Silence warnings on completion and recompute on reopening. Test midnight, daylight saving and date changes.
+Dates typed or pasted in any line become one format, such as Tue 5 Jan 2027, reading the day before the month. Clicking a date changes it. Each board sets its own days of warning. Use an editable board time zone. Each task follows its own board's time zone, shown in My Tasks where it differs from the reader's. Every dated line warns, not only tasks. Default to amber within three calendar days, orange today and red overdue after local day-end. Show an icon and label on incomplete dated items. Surface the most urgent warning and counts even on collapsed bubbles. Selecting it reveals the affected items. Silence warnings on completion and recompute on reopening. Test midnight, daylight saving and date changes.
 
 Mute and strike through completed tasks, collapse completed sections, offer Hide completed and allow reopening. Keep a discoverable way to reveal hidden work.
 
@@ -75,9 +76,11 @@ Measure wrapped content at a readable size. Draw an organic ring that grows from
 
 When a bubble becomes unwieldy, fold completed sections first, then resolved questions, then long background notes. Show hidden counts and expand controls. Preserve active edits, pinned-open sections and urgent information. Offer Split and Expand all. Give the user control over automatic collapse. At distant zoom show titles, progress and urgency, then reveal sections and details as space permits.
 
-Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in the bubble's own font and size, or the default font where none is set. Personal fonts and Plain view change only the local drawing. Use a local overlay for temporary expansion.
+Bubbles never overlap. A dropped bubble slides to the nearest free space, and a growing one moves its neighbours just enough. A board setting keeps bubbles of one colour together. Allow free dragging, optional grid snapping, alignment guides, pinning, one-click tidy-up and previous-layout restoration. Use minimal local nudges when shared content grows. Never move a pinned bubble or one being edited by a colleague automatically. Bound the affected area. When space is insufficient, summarise content and offer a split. A personal change in zoom, font, filter or collapse must never push a colleague’s bubbles around. Measure shared layout in the bubble's own font and size, or the default font where none is set. Personal fonts and Plain view change only the local drawing. Use a local overlay for temporary expansion.
 
 Multi-select and move bubbles together, preserving offsets. Offer group and ungroup for repeated moves. Treat groups as movement aids only. No named areas, coloured containers or nested boards. If a group contains pinned members, explain the constraint before moving.
+
+Copy a line, with its sub-items, to one or several bubbles or sections from the line menu. Copied tasks start unticked.
 
 Start connectors as one-way arrows. Allow reversing direction, changing to a plain line or double-headed arrow and changing line style. Keep endpoints attached as bubbles move or resize. An arrow conveys a relationship only. It creates no scheduling constraint.
 
