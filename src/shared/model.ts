@@ -44,8 +44,8 @@ export type LinkKind = (typeof LINK_KINDS)[number]
 /** An arrow between two bubbles. It shows a relationship and nothing more. */
 export interface Link { id: string; from: string; to: string; kind: LinkKind }
 /** Choices that belong to the board, so everyone on it sees the same thing. */
-export interface Settings { /** Days before a date when it starts to stand out. */ warnDays: number; /** Keep bubbles of one colour beside each other. */ together: boolean; /** The colours on offer. */ palette: PaletteId }
-export const DEFAULT_SETTINGS: Settings = { warnDays: 3, together: false, palette: 'pastel' }
+export interface Settings { /** Days before a date when it starts to stand out. */ warnDays: number; /** Keep bubbles of one colour beside each other. */ together: boolean; /** Fade bubbles whose tasks are all done. */ fade: boolean; /** The colours on offer. */ palette: PaletteId }
+export const DEFAULT_SETTINGS: Settings = { warnDays: 3, together: false, fade: false, palette: 'pastel' }
 export interface Board { bubbles: Bubble[]; links: Link[]; settings: Settings; categories: Record<CategoryId, string>; deleted: { id: string; title: string; at: number }[] }
 
 type YMap = Y.Map<unknown>
@@ -131,7 +131,7 @@ function readSettings(doc: Y.Doc): Settings {
   const [days, palette] = [map.get('warnDays'), map.get('palette') as PaletteId]
   return {
     warnDays: typeof days === 'number' && Number.isInteger(days) && days >= 0 && days <= MAX_WARN_DAYS ? days : DEFAULT_SETTINGS.warnDays,
-    together: map.get('together') === true, palette: PALETTE_IDS.includes(palette) ? palette : DEFAULT_SETTINGS.palette,
+    together: map.get('together') === true, fade: map.get('fade') === true, palette: PALETTE_IDS.includes(palette) ? palette : DEFAULT_SETTINGS.palette,
   }
 }
 
@@ -180,6 +180,8 @@ function find(doc: Y.Doc, id: string) {
 }
 const siblings = (list: Item[], parent: string | null) => list.filter(i => i.kind !== 'heading' && i.parent === parent)
 export const descendants = (list: Item[], id: string): Item[] => list.filter(i => i.parent === id).flatMap(i => [i, ...descendants(list, i.id)])
+/** Every task is ticked off. A bubble that never had a task is not finished, so notes are left alone. */
+export const isFinished = ({ items }: Pick<Bubble, 'items'>) => items.some(i => i.type === 'task') && items.every(i => i.type !== 'task' || !!i.done)
 export const isEmptyBubble = (bubble: Bubble) => bubble.items.every(i => !textOf(i.body).trim())
 
 // ---------- Creating ----------

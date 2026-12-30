@@ -145,6 +145,17 @@ describe('styles', () => {
   })
 })
 
+describe('finished bubbles', () => {
+  const finished = (...lines: Parameters<typeof setup>) => m.isFinished(m.readBoard(setup(...lines).doc).bubbles[0]!)
+  const task = (done: boolean) => ({ ...line('t', 1), type: 'task' as const, done })
+  it('have tasks, all of them ticked', () => {
+    expect(finished(task(true), line('note'), task(true))).toBe(true)
+    expect(finished(task(true), task(false))).toBe(false)
+    expect(finished(line('only a note'))).toBe(false)
+    expect(finished()).toBe(false)
+  })
+})
+
 describe('copying lines', () => {
   const two = () => {
     const a = setup(line('Task list', 0, 'section'), { ...line('Call Priya', 1), type: 'task', done: true }, line('about hours', 2))

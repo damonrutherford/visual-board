@@ -99,6 +99,8 @@ dialog footer > :first-child:not(button) { margin-right: auto }
 .links g.on .stroke { stroke-width: 4.5 }
 .links g:focus-visible .reach { stroke: rgb(224 138 0 / .45) }
 
+.bubble, .item { transition: opacity .2s } .faded { opacity: .4 }
+@media (prefers-reduced-motion: reduce) { .bubble, .item { transition: none } }
 .item { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; width: max-content; max-width: 320px; font-size: 17px; line-height: 1.4; cursor: text }
 .item.broad { max-width: 460px }
 .item .content { min-width: 0; flex: 1 }

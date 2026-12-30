@@ -6,13 +6,13 @@ import { day, Icon } from '../ui/bits'
 import type { CanvasController } from './canvas'
 import { createEditor, type Hooks } from './editor'
 
-interface Props { item: m.Item; look: string; now: Day; warnDays: number; live: boolean; z: number; wide: boolean; inLines: boolean; c: CanvasController; hooks: Hooks }
+interface Props { item: m.Item; look: string; now: Day; warnDays: number; live: boolean; z: number; wide: boolean; inLines: boolean; faded: boolean; c: CanvasController; hooks: Hooks }
 
 /** Finished work needs no warning about its dates. */
 const isSettled = (item: m.Item) => (item.type === 'task' && !!item.done) || (item.type === 'question' && !!item.answer)
 
 /** One line. It keeps the same element on the page for life, whichever bubble it belongs to. */
-export const ItemView = memo(function ItemView({ item, look, now, warnDays, live, z, wide, inLines, c, hooks }: Props) {
+export const ItemView = memo(function ItemView({ item, look, now, warnDays, live, z, wide, inLines, faded, c, hooks }: Props) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => c.attachItem(item.id, el.current!), [c, item.id])
   const { session } = c
@@ -21,7 +21,7 @@ export const ItemView = memo(function ItemView({ item, look, now, warnDays, live
   const kindName = item.kind === 'heading' ? 'Heading' : item.kind === 'section' ? 'Section' : item.depth > 0 ? `Line, level ${item.depth + 1}` : 'Line'
   const label = `${kindName}${item.type === 'note' ? '' : `, ${item.type}${done ? ', completed' : item.type === 'question' && item.answer ? ', answered' : ''}`}`
   return (
-    <div ref={el} id={`item-${item.id}`} data-item={item.id} data-bubble={item.bubble} data-look={look} className={`item ${item.kind}${done ? ' done' : ''}${wide ? ' broad' : ''}${inLines ? ' picked' : ''}`} style={{ zIndex: z, paddingLeft: item.depth * 22 }}>
+    <div ref={el} id={`item-${item.id}`} data-item={item.id} data-bubble={item.bubble} data-look={look} className={`item ${item.kind}${done ? ' done' : ''}${wide ? ' broad' : ''}${inLines ? ' picked' : ''}${faded ? ' faded' : ''}`} style={{ zIndex: z, paddingLeft: item.depth * 22 }}>
       <Marker item={item} onToggle={() => session.act((d, me) => m.setDone(d, me, item.id, !item.done))} onMenu={() => hooks.onMenu(item.id)} />
       <div className="content">
         {live ? <LiveText item={item} label={label} dates={`${now} ${warnDays} ${settled}`} c={c} hooks={hooks} /> : <StillText item={item} now={now} warnDays={warnDays} />}

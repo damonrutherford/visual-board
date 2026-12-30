@@ -44,6 +44,9 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
   const bubbles = useMemo(() => board.bubbles.map((bubble, rank) => ({ bubble, rank })).sort((a, b) => (a.bubble.id < b.bubble.id ? -1 : 1)), [board])
   const zOf = (id: string, rank: number) => (selected.has(id) ? 2 * (rank + board.bubbles.length) : 2 * rank) + 1
 
+  // A selected bubble is always at full strength, so that it can be read and changed.
+  const faded = (b: m.Bubble) => board.settings.fade && !selected.has(b.id) && m.isFinished(b)
+
   /** Follows the pointer until it is released, wherever it goes. */
   const track = (move: (e: PointerEvent) => void, end: (e: PointerEvent | null) => void) => {
     const up = (e: PointerEvent) => { stop(); end(e.type === 'pointerup' ? e : null) }
@@ -240,9 +243,9 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
     >
       <div className="world">
         <Links c={c} />
-        {bubbles.map(({ bubble, rank }) => <BubbleView key={bubble.id} bubble={bubble} z={zOf(bubble.id, rank) - 1} on={selected.has(bubble.id)} c={c} name={board.categories} />)}
+        {bubbles.map(({ bubble, rank }) => <BubbleView key={bubble.id} bubble={bubble} z={zOf(bubble.id, rank) - 1} on={selected.has(bubble.id)} faded={faded(bubble)} c={c} name={board.categories} />)}
         {items.map(({ item, bubble, rank }) => (
-          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} c={c} hooks={hooks} />
+          <ItemView key={item.id} item={item} look={lookKey(c.lookOf(bubble))} now={now} warnDays={board.settings.warnDays} live={near.has(bubble.id)} z={zOf(bubble.id, rank)} wide={bubble.items.length > LONG} inLines={lines.has(item.id)} faded={faded(bubble)} c={c} hooks={hooks} />
         ))}
       </div>
       {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
@@ -256,7 +259,7 @@ function nearestTo(c: CanvasController) {
   return [...c.boxes.keys()].sort((a, b) => distance(a) - distance(b))[0]
 }
 
-function BubbleView({ bubble, z, on, c, name }: { bubble: m.Bubble; z: number; on: boolean; c: CanvasController; name: m.Board['categories'] }) {
+function BubbleView({ bubble, z, on, faded, c, name }: { bubble: m.Bubble; z: number; on: boolean; faded: boolean; c: CanvasController; name: m.Board['categories'] }) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => c.attachBubble(bubble.id, el.current!), [c, bubble.id])
   const look = c.lookOf(bubble)
@@ -266,7 +269,7 @@ function BubbleView({ bubble, z, on, c, name }: { bubble: m.Bubble; z: number; o
   const thick = style.outline === 'thick' ? 5 : 2.5
   const heading = bubble.items[0]
   return (
-    <div ref={el} className={`bubble${on ? ' on' : ''}`} data-bubble-id={bubble.id} tabIndex={-1} role="group" aria-roledescription="bubble" aria-labelledby={heading ? `item-${heading.id}` : undefined} aria-owns={bubble.items.map(i => `item-${i.id}`).join(' ')} style={{ zIndex: z }}>
+    <div ref={el} className={`bubble${on ? ' on' : ''}${faded ? ' faded' : ''}`} data-bubble-id={bubble.id} tabIndex={-1} role="group" aria-roledescription="bubble" aria-labelledby={heading ? `item-${heading.id}` : undefined} aria-owns={bubble.items.map(i => `item-${i.id}`).join(' ')} style={{ zIndex: z }}>
       <svg width="1" height="1" aria-hidden="true" data-ring-of={bubble.id}>
         {on && (pen ? <path data-loop className="halo" strokeLinecap="round" style={{ strokeWidth: pen + 10 }} /> : <path data-ring className="halo" />)}
         <path data-ring fill={fill} stroke={pen ? 'none' : ink} strokeWidth={style.outline === 'double' ? 7 : thick} strokeDasharray={style.outline === 'dashed' ? '10 7' : undefined} strokeLinejoin="round" />

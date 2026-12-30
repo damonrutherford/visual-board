@@ -273,6 +273,17 @@ cases.push(
     await p.chord(Key.SHIFT, Key.ARROW_UP); await sleep(60); await p.chord(Key.CONTROL, 'd'); await sleep(100); same('Two lines', await lines(), [...start, '•Shop', '•Shop', '•Shop'])
     await p.reload(); same('After a reload', (await lines()).length, 7)
   }],
+  ['fading: a bubble fades when its last task is ticked, comes back when selected or reopened, and notes stay as they are', async ({ p }) => {
+    await p.paste('# Done\n- [x] One\n- [ ] Two\n# Open\n- [ ] Three\n# Notes\n- Four'); await p.press('Several bubbles'); await p.press('Add'); await p.until('three bubbles', async () => (await p.board()).length === 3); await sleep(200); await p.type(Key.ESCAPE)
+    const faded = async () => { await sleep(300); return p.js<string[]>(`return [...document.querySelectorAll('.item')].filter(i => getComputedStyle(i).opacity < 1 && getComputedStyle(document.querySelector('[data-bubble-id="' + i.dataset.bubble + '"]')).opacity < 1).map(i => i.querySelector('.text').textContent).sort()`) }
+    const tick = async (t: string) => { const l = await p.line(t); const at = await p.js<{ x: number; y: number }>(`const r = [...document.querySelectorAll('.item')].find(i => i.querySelector('.text').textContent === arguments[0]).querySelector('[role=checkbox]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }`, t); void l; await p.click(at.x, at.y) }
+    await tick('Two'); same('Off to begin with', await faded(), []); await tick('Two')
+    await p.press('Board settings'); await p.press('Fade bubbles with no open tasks'); await p.press('Close board settings'); same('One task still open', await faded(), [])
+    await tick('Two'); same('All done', await faded(), ['Done', 'One', 'Two'])
+    await p.reload(); same('After a reload', await faded(), ['Done', 'One', 'Two'])
+    await pick(p, 'Done'); same('Selected', await faded(), []); await p.js(`document.activeElement.blur(); document.querySelector('.canvas').focus()`); await p.type(Key.ESCAPE); same('Let go', await faded(), ['Done', 'One', 'Two'])
+    await tick('One'); same('Reopened', await faded(), [])
+  }],
   ['circle: text stays inside a circle with any outline, and it survives a reload', async ({ p }) => {
     await add(p, 'Plan'); await pick(p, 'Plan'); await p.type('s'); await p.press('Circle'); await p.press('Marker pen'); await p.js(`document.activeElement.blur()`); await sleep(100)
     const size = () => p.js<number[]>(`const r = document.querySelector('.bubble path[data-ring]').getBBox(); return [Math.round(r.width), Math.round(r.height)]`)
