@@ -1,6 +1,6 @@
 # Visual Board
 
-A browser-based brainstorming board. PRODUCT_BRIEF.md says what it should become. Phase 1 (capture) is built: accounts, private boards, bubbles, the four item types, paste, categories, styles and undo.
+A browser-based brainstorming board. PRODUCT_BRIEF.md says what it should become. Phase 1 (capture) is built: accounts, private boards, bubbles, the four item types, paste, categories, styles and undo. So are own colours and palettes, marker pen outlines, copying lines between bubbles, dates with warnings, automatic spacing and arrows.
 
 There are two versions, built from the same code:
 
@@ -87,7 +87,7 @@ Deleted bubbles and boards can be restored in the app for 30 days.
 
 | Folder | Contents |
 | --- | --- |
-| `src/shared` | The board model, paste, shapes and styles, used by the browser and the tests |
+| `src/shared` | The board model, paste, dates, spacing, shapes and styles, used by the browser and the tests |
 | `src/server` | Accounts, permissions, saving and live connections |
 | `src/client` | The interface |
 | `src/client/web` | Saving in the browser, for the web version |

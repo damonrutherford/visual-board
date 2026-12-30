@@ -1,16 +1,19 @@
 import { flushSync } from 'react-dom'
 import type { Editor } from '@tiptap/core'
 import * as m from '../../shared/model'
-import { outline, PAD } from '../../shared/shapes'
+import { arrange, clash, type Rect } from '../../shared/arrange'
+import { today, type Day } from '../../shared/dates'
+import { markerLoop, outline, PAD, type Point } from '../../shared/shapes'
 import { textOf } from '../../shared/richtext'
-import type { BubbleStyle, CategoryId } from '../../shared/styles'
+import { MARKER_WIDTHS, type BubbleStyle, type CategoryId, type ColourId } from '../../shared/styles'
+import { notify, notifyUndo } from '../ui/bits'
 import { Store } from '../store'
 import type { BoardSession } from './session'
 
 export interface View { x: number; y: number; z: number }
 export interface Box { x: number; y: number; w: number; h: number }
 type Caret = 'start' | 'end' | number | { x: number; edge: 'top' | 'bottom' }
-export interface Look { style?: Partial<BubbleStyle>; category?: CategoryId | null }
+export interface Look { style?: Partial<BubbleStyle>; category?: CategoryId | null; colour?: ColourId | null }
 
 const MIN_ZOOM = 0.2
 const MAX_ZOOM = 3
@@ -33,6 +36,13 @@ export class CanvasController {
   readonly preview = new Store<Look | null>(null)
   readonly near = new Store<ReadonlySet<string>>(new Set())
   readonly boxes = new Map<string, Box>()
+  /** The drawn outline of each bubble, in board coordinates, for arrows to end on. */
+  readonly outlines = new Map<string, { points: Point[]; /** Half the width of a marker pen, which is drawn outside the points. */ edge: number }>()
+  /** The selected arrow. */
+  readonly link = new Store<string | null>(null)
+  /** The bubble a new arrow starts from, while its other end is being chosen. `at` is the pointer, when dragging. */
+  readonly linking = new Store<{ from: string; at: { x: number; y: number } | null } | null>(null)
+  readonly today = new Store<Day>(today())
   readonly editors = new Map<string, Editor>()
   root: HTMLElement | null = null
   private readonly itemEls = new Map<string, HTMLElement>()
@@ -40,6 +50,12 @@ export class CanvasController {
   private readonly sizes = new Map<string, [number, number]>()
   private wantFocus: { id: string; at: Caret } | null = null
   private draft: { bubble: string; undoLength: number } | null = null
+  /** Where every bubble was when last checked for overlaps. */
+  private seen = new Map<string, Box & { key: string | null }>()
+  /** True after this person's own change. Undo, redo and other people's changes never move anything else. */
+  private armed = false
+  private opened = false
+  private dragging = false
   private readonly observer = new ResizeObserver(entries => {
     const dirty = new Set<string>()
     for (const entry of entries) {
@@ -55,6 +71,10 @@ export class CanvasController {
 
   constructor(readonly session: BoardSession) {
     this.off = [session.board.subscribe(() => this.boardChanged()), this.view.subscribe(() => { this.applyView(); this.updateNear() }), this.preview.subscribe(() => this.layoutAll())]
+    const watch = (tr: { local: boolean; origin: unknown; changed: Map<unknown, unknown> }) => { if (tr.changed.size) this.armed = tr.local && tr.origin !== session.undo && session.undo.trackedOrigins.has(tr.origin) }
+    session.doc.on('afterTransaction', watch)
+    const tick = setInterval(() => this.today.set(today()), 30_000)
+    this.off.push(() => session.doc.off('afterTransaction', watch), () => clearInterval(tick))
   }
   destroy() { this.observer.disconnect(); this.off.forEach(f => f()) }
 
@@ -63,19 +83,19 @@ export class CanvasController {
   item = (id: string) => { for (const b of this.board.bubbles) { const item = b.items.find(i => i.id === id); if (item) return { bubble: b, item } } return null }
   lookOf(bubble: m.Bubble) {
     const preview = this.selected.get().has(bubble.id) ? this.preview.get() : null
-    return { style: { ...bubble.style, ...preview?.style }, category: preview?.category !== undefined ? preview.category : bubble.category }
+    return { style: { ...bubble.style, ...preview?.style }, category: preview?.category !== undefined ? preview.category : bubble.category, colour: preview?.colour !== undefined ? preview.colour : bubble.colour }
   }
 
   // ---------- Elements and layout ----------
 
-  attachRoot = (el: HTMLElement) => { this.root = el; this.applyView(); this.layoutAll(); this.fit(); return () => { this.root = null } }
+  attachRoot = (el: HTMLElement) => { this.root = el; this.applyView(); this.layoutAll(); this.fit(); void document.fonts.ready.then(() => requestAnimationFrame(() => this.open())); return () => { this.root = null } }
   attachItem = (id: string, el: HTMLElement) => {
     this.itemEls.set(id, el)
     this.sizes.set(id, [el.offsetWidth, el.offsetHeight])
     this.observer.observe(el)
     return () => { this.observer.unobserve(el); this.itemEls.delete(id); this.sizes.delete(id) }
   }
-  attachBubble = (id: string, el: HTMLElement) => { this.bubbleEls.set(id, el); return () => { this.bubbleEls.delete(id); this.boxes.delete(id) } }
+  attachBubble = (id: string, el: HTMLElement) => { this.bubbleEls.set(id, el); return () => { this.bubbleEls.delete(id); this.boxes.delete(id); this.outlines.delete(id) } }
 
   /** Items never move within the page, only on screen. Moving them in the page loses letters while someone types. */
   layout(id: string) {
@@ -96,20 +116,98 @@ export class CanvasController {
     if (tag) {
       if (category) { tag.style.transform = `translate(${style.align === 'centre' ? (w - tag.offsetWidth) / 2 : 0}px, ${h + 6}px)`; h += 30 }
     }
-    const { d, polygon } = outline(style.shape, w, h, id)
+    const { d, polygon: shape } = outline(style.shape, w, h, id)
     for (const path of el.querySelectorAll('path[data-ring]')) path.setAttribute('d', d)
+    const pen = MARKER_WIDTHS[style.outline]
+    const loop = pen ? markerLoop(style.shape, shape, w, h, id, pen) : null
+    if (loop) for (const path of el.querySelectorAll('path[data-loop]')) path.setAttribute('d', loop.d)
+    const polygon = loop?.polygon ?? shape
+    const edge = (pen ?? 0) / 2
     const xs = polygon.map(p => p[0])
     const ys = polygon.map(p => p[1])
-    const [left, top] = [Math.min(...xs), Math.min(...ys)]
-    const box = { x: bubble.x + left, y: bubble.y + top, w: Math.max(...xs) - left, h: Math.max(...ys) - top }
+    const [left, top] = [Math.min(...xs) - edge, Math.min(...ys) - edge]
+    const box = { x: bubble.x + left, y: bubble.y + top, w: Math.max(...xs) + edge - left, h: Math.max(...ys) + edge - top }
     const sticker = el.querySelector<HTMLElement>('.sticker')
     if (sticker) sticker.style.transform = `translate(${w + PAD.x - 14}px, ${-PAD.y - 26}px)`
     const grip = el.querySelector<HTMLElement>('.grip')
     if (grip) grip.style.transform = `translate(${w / 2 - 22}px, ${top - 24}px)`
+    const handle = el.querySelector<HTMLElement>('.handle')
+    if (handle) handle.style.transform = `translate(${left + box.w + 2}px, ${top + box.h - 26}px)`
     this.boxes.set(id, box)
+    this.outlines.set(id, { points: polygon.map(p => [p[0] + bubble.x, p[1] + bubble.y]), edge })
   }
   layoutAll() { for (const b of this.board.bubbles) this.layout(b.id); this.laidOut() }
-  private laidOut() { this.updateNear(); this.layoutVersion.set(this.layoutVersion.get() + 1) }
+  // ---------- Keeping bubbles apart ----------
+
+  private colourKey(b: m.Bubble) { return b.colour ?? (b.category ? `category ${b.category}` : null) }
+  private rects = (): Rect[] => this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [{ id: b.id, ...box }] : [] })
+  private remember() {
+    this.seen = new Map(this.board.bubbles.flatMap(b => { const box = this.boxes.get(b.id); return box ? [[b.id, { ...box, key: this.colourKey(b) }]] : [] }))
+  }
+  /** Whether a style is being tried out that is not the bubble's own. Trying something never moves the neighbours. */
+  private trying() {
+    const look = this.preview.get()
+    if (!look) return false
+    return this.board.bubbles.some(b => this.selected.get().has(b.id) && Object.entries(look.style ?? {}).some(([k, v]) => b.style[k as keyof BubbleStyle] !== v))
+  }
+  /** Moves bubbles so that none overlap, as part of the change that caused it. Returns whether anything moved. */
+  private makeRoom(change: { moved?: Set<string>; grown?: Set<string>; all?: boolean }): Map<string, { dx: number; dy: number }> {
+    const { together } = this.board.settings
+    const keys = together ? new Map(this.board.bubbles.map(b => [b.id, this.colourKey(b)])) : null
+    const moves = arrange(this.rects(), { ...change, ...(keys ? { colourOf: (id: string) => keys.get(id) ?? null } : {}) })
+    this.remember()
+    if (!moves.size) return moves
+    const places = [...moves].map(([id, { dx, dy }]) => {
+      const was = this.seen.get(id)!
+      this.seen.set(id, { ...was, x: was.x + dx, y: was.y + dy })
+      const b = this.bubble(id)!
+      return { id, x: b.x + dx, y: b.y + dy }
+    })
+    this.session.follow(doc => m.moveBubbles(doc, places))
+    return moves
+  }
+  /** Works out what this person's last change did to the layout, and makes room for it. */
+  private checkRoom() {
+    if (!this.opened || this.dragging || this.trying()) return
+    if (!this.armed) { this.remember(); return }
+    const [moved, grown] = [new Set<string>(), new Set<string>()]
+    for (const b of this.board.bubbles) {
+      const box = this.boxes.get(b.id)
+      if (!box) continue
+      const was = this.seen.get(b.id)
+      if (!was) { if (b.id === this.draft?.bubble) grown.add(b.id); else moved.add(b.id) }
+      else if (box.w > was.w + 0.5 || box.h > was.h + 0.5 || was.key !== this.colourKey(b)) grown.add(b.id)
+      else if (Math.abs(box.x - was.x) > 0.5 || Math.abs(box.y - was.y) > 0.5) moved.add(b.id)
+    }
+    if (moved.size || grown.size) this.makeRoom({ moved, grown }); else this.remember()
+  }
+  /** Boards made before bubbles kept apart may have overlaps, which are sorted out once on opening. */
+  private open() {
+    if (this.opened || !this.root) return
+    this.opened = true
+    if (!this.makeRoom({ all: true }).size) return
+    this.session.undo.stopCapturing()
+    this.fit()
+    notifyUndo('Some bubbles overlapped, so they have been moved apart.', this.session.undoLater())
+  }
+  /** Sorts out the whole board, for example after choosing to keep colours together. */
+  tidy() { this.makeRoom({ all: true }) }
+  startDrag() { this.dragging = true }
+  endDrag(ids: Iterable<string>) {
+    this.dragging = false
+    const moves = this.makeRoom({ moved: new Set(ids) })
+    return [...ids].some(id => moves.has(id))
+  }
+  /** Moves bubbles one step by keyboard, passing over anything in the way. */
+  step(ids: string[], dx: number, dy: number) {
+    const others = this.rects().filter(r => !ids.includes(r.id))
+    const own = this.rects().filter(r => ids.includes(r.id))
+    let n = 1
+    while (n < 500 && own.some(a => others.some(b => clash({ ...a, x: a.x + dx * n, y: a.y + dy * n }, b)))) n++
+    m.moveBubbles(this.session.doc, ids.map(id => { const b = this.bubble(id)!; return { id, x: b.x + dx * n, y: b.y + dy * n } }))
+  }
+
+  private laidOut() { this.checkRoom(); this.updateNear(); this.layoutVersion.set(this.layoutVersion.get() + 1) }
   applyView() {
     const { x, y, z } = this.view.get()
     const world = this.root?.querySelector<HTMLElement>('.world')
@@ -132,6 +230,10 @@ export class CanvasController {
     const ids = new Set(this.board.bubbles.map(b => b.id))
     if ([...this.selected.get()].some(id => !ids.has(id))) this.selected.set(new Set([...this.selected.get()].filter(id => ids.has(id))))
     if ([...this.lines.get()].some(id => !this.item(id))) this.lines.set(new Set())
+    const link = this.link.get()
+    if (link && !this.board.links.some(l => l.id === link)) this.link.set(null)
+    const linking = this.linking.get()
+    if (linking && !ids.has(linking.from)) this.linking.set(null)
   }
 
   // ---------- Looking around ----------
@@ -215,6 +317,7 @@ export class CanvasController {
     this.stopEditing(false)
     this.lines.set(new Set())
     this.preview.set(null)
+    this.link.set(null)
     const next = new Set(ids)
     this.selected.set(next)
     if (focus) this.focusSelection()
@@ -232,6 +335,7 @@ export class CanvasController {
     flushSync(() => {
       this.lines.set(new Set())
       this.preview.set(null)
+      this.link.set(null)
       this.selected.set(new Set([found.bubble.id]))
       this.editing.set(id)
     })
@@ -266,6 +370,7 @@ export class CanvasController {
     if (!found) return
     if (this.editing.get() !== id) this.left(this.editing.get(), id)
     this.lines.set(new Set())
+    this.link.set(null)
     this.selected.set(new Set([found.bubble.id]))
     this.editing.set(id)
   }
@@ -292,9 +397,42 @@ export class CanvasController {
     this.draft = null
   }
 
+  /** The closest place to a point where an empty bubble touches nothing. */
+  private clearOf(at: { x: number; y: number }) {
+    const moves = arrange([...this.rects(), { id: '', x: at.x - 34, y: at.y - 26, w: 190, h: 84 }], { moved: new Set(['']) }).get('')
+    return moves ? { x: at.x + moves.dx, y: at.y + moves.dy } : at
+  }
+  // ---------- Arrows ----------
+
+  /** Starts an arrow from a bubble. With two selected, links them straight away. */
+  startLink() {
+    const ids = [...this.selected.get()]
+    if (!ids.length) { notify('Select a bubble first.'); return }
+    if (ids.length === 2) { this.finishLink(ids[0]!, ids[1]!); return }
+    if (this.board.bubbles.length < 2) { notify('Add a second bubble to link to.'); return }
+    this.select([ids.at(-1)!])
+    this.linking.set({ from: ids.at(-1)!, at: null })
+  }
+  finishLink(from: string, to: string) {
+    this.linking.set(null)
+    if (from === to) return
+    const id = this.session.act(doc => m.addLink(doc, from, to))
+    if (id) this.selectLink(id)
+  }
+  selectLink(id: string) {
+    // Drawn at once, so that a new arrow is there to take the focus.
+    flushSync(() => { this.select([], false); this.link.set(id) })
+    document.getElementById(`link-${id}`)?.focus({ preventScroll: true })
+  }
+  /** The bubble under a point in the window. */
+  bubbleAt(clientX: number, clientY: number): string | null {
+    const el = document.elementFromPoint(clientX, clientY)
+    return el?.closest<HTMLElement>('.item')?.dataset.bubble ?? el?.closest<HTMLElement>('[data-ring-of]')?.dataset.ringOf ?? null
+  }
+
   newBubble(at?: { x: number; y: number }) {
     this.stopEditing(false)
-    const spot = at ?? this.freeSpot(this.centre())
+    const spot = at ? this.clearOf(at) : this.freeSpot(this.centre())
     const undoLength = this.session.undo.undoStack.length
     const { bubble, heading } = this.session.act((doc, me) => m.createBubble(doc, me, spot))
     this.draft = { bubble, undoLength }

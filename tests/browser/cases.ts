@@ -1,7 +1,8 @@
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { SHAPES } from '../../src/shared/styles'
-import { Key, sleep, type Page } from './harness'
+import { addDays, formatDay, today } from '../../src/shared/dates'
+import { Key, sleep, type BubbleSeen, type Page } from './harness'
 
 export interface Ctx { p: Page; base: string; mail: () => Promise<string[]>; note: (text: string) => void }
 export type Case = [string, (x: Ctx) => Promise<void>]
@@ -205,6 +206,133 @@ export const cases: Case[] = [
   }],
 ]
 
+export const overlapping = (all: BubbleSeen[]) => all.flatMap((a, i) => all.slice(i + 1).filter(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).map(b => `${a.lines[0]} and ${b.lines[0]}`))
+const named = async (p: Page, title: string) => { const b = (await p.board()).find(b => b.lines[0] === title); if (!b) throw new Error(`No bubble called ${title}`); return b }
+/** The bare edge at the top left of a bubble, clear of its words. */
+const grab = (b: BubbleSeen): [number, number] => [b.x + b.w / 2, b.y + 7]
+const add = async (p: Page, ...titles: string[]) => {
+  await p.paste(titles.map(t => `# ${t}`).join('\n')); await p.press('Several bubbles'); await p.press('Add')
+  await p.until('the bubbles', async () => titles.every(t => t.length) && (await p.board()).length >= titles.length); await sleep(200); await p.type(Key.ESCAPE); await sleep(50)
+}
+const pick = async (p: Page, title: string) => { const b = await named(p, title); await p.click(...grab(b)); await p.until(`${title} selected`, () => p.js(`return document.querySelector('.bubble.on')?.dataset.bubbleId === arguments[0]`, b.id)) }
+const links = (p: Page) => p.js<string[]>(`return [...document.querySelectorAll('[data-link]')].map(l => l.getAttribute('aria-label').split('.')[0])`)
+const dates = (p: Page) => p.js<string[]>(`return [...document.querySelectorAll('.item .date')].map(d => d.textContent + '|' + [...d.classList].find(c => c !== 'date') + '|' + (d.dataset.note ?? ''))`)
+
+cases.push(
+  ['colours: a bubble keeps its category and takes its own colour, and a palette can recolour the board', async ({ p }) => {
+    await add(p, 'One', 'Two'); await pick(p, 'One'); await p.type('s'); await p.press('Risks'); await p.press('Fluoro'); await p.press('Fluoro pink'); await p.press('Marker pen')
+    await p.press('Close style panel'); await p.type(Key.ESCAPE); await sleep(50)
+    const look = async (t: string) => { const { id } = await named(p, t); return p.js<unknown[]>(`const b = document.querySelector('[data-bubble-id="' + arguments[0] + '"]'); return [b.querySelector('path[data-ring]').getAttribute('fill'), b.querySelector('.tag')?.textContent ?? null, b.querySelectorAll('path[data-loop]:not(.halo)').length]`, id) }
+    same('Own colour, category kept', await look('One'), ['#ffa8e2', 'Risks', 1]); same('The other is untouched', await look('Two'), ['#f4f9fe', null, 0])
+    await p.reload(); same('After a reload', await look('One'), ['#ffa8e2', 'Risks', 1])
+    await pick(p, 'One'); await p.type('s'); await p.press('Ocean'); same('Choosing a palette changes nothing by itself', await look('One'), ['#ffa8e2', 'Risks', 1])
+    await p.press('Recolour whole board'); await sleep(80); same('Recoloured', [(await look('One'))[0], (await look('Two'))[0]], ['#f8dbe6', '#b0d6f5'])
+    await p.press('Undo'); await sleep(80); same('One undo', [(await look('One'))[0], (await look('Two'))[0]], ['#ffa8e2', '#f4f9fe'])
+    await p.press('Use the category’s colour'); await sleep(50); same('Back to its category', (await look('One'))[0], '#fceaea')
+  }],
+  ['marker pen: every width and shape holds long text without the pen touching it', async ({ p }) => {
+    await p.paste(['Plan', ...Array.from({ length: 14 }, (_, i) => `- Line ${i + 1} ${i % 3 ? '' : 'that is long enough to wrap on to a second row of the bubble'}`)].join('\n')); await p.press('One bubble'); await p.press('Add'); await sleep(250); await p.type('s')
+    for (const pen of ['Fine marker pen', 'Marker pen', 'Wide marker pen']) for (const shape of ['Rounded', 'Hand-drawn', 'Cloud', 'Burst', 'Sticky note', 'Speech bubble']) {
+      await p.press(pen); await p.press(shape); await p.js(`document.activeElement.blur()`); await sleep(60)
+      const touching = await p.js<string[]>(`const path = [...document.querySelectorAll('path[data-loop]:not(.halo)')].at(-1), m = path.getScreenCTM().inverse(), bad = []
+        for (const t of document.querySelectorAll('.item .content')) { const r = t.getBoundingClientRect(); for (const x of [r.left, (r.left + r.right) / 2, r.right]) for (const y of [r.top, r.bottom]) if (path.isPointInStroke(new DOMPoint(x, y).matrixTransform(m))) bad.push(t.innerText) } return bad`)
+      same(`${pen}, ${shape}: text under the pen`, touching, [])
+    }
+  }],
+  ['copy: a task goes to several bubbles and a section at once, unticked, and one undo removes every copy', async ({ p }) => {
+    await p.paste('# Monday\n- [x] Water plants\n  - Back garden\n# Tuesday\n- Shop\n# Wednesday\n## Evening\n- Cook'); await p.press('Several bubbles'); await p.press('Add')
+    await p.until('three bubbles', async () => (await p.board()).length === 3); await sleep(200)
+    const l = await p.line('Water plants'); await p.click(l.x + 5, l.y + l.h / 2); await p.chord(Key.CONTROL, '.'); await p.press('Copy to…')
+    await p.until('the list', () => p.has('Tuesday')); await p.press('Tuesday'); await p.press('Evening'); await p.press('Copy to 2 places'); await sleep(200)
+    const lines = async () => (await p.lines()).sort((a, b) => (a[0]! < b[0]! ? -1 : 1))
+    const want = [['Monday', '[x]Water plants', '>•Back garden'], ['Tuesday', '•Shop', '[ ]Water plants', '>•Back garden'], ['Wednesday', '#Evening', '>•Cook', '>[ ]Water plants', '>>•Back garden']]
+    const got = await lines(); same('Copied', got, want)
+    same('Nothing should overlap after the bubbles grow', overlapping(await p.board()), [])
+    await p.reload(); same('After a reload', await lines(), want)
+  }],
+  ['dates: any format becomes one format, warns by colour and words, and can be changed, ticked off and undone', async ({ p }) => {
+    const now = today(), [y, mo, d] = now.split('-').map(Number) as [number, number, number], far = formatDay(addDays(now, 40)), soon = addDays(now, 2)
+    const slash = (day: string) => { const [a, b, c] = day.split('-').map(Number); return `${c}/${b}/${a}` }
+    await p.type('n'); await p.type('Trip', Key.ENTER, `[] Pay ${d}/${mo} please`); await sleep(80)
+    const [sy, sm, sd] = soon.split('-').map(Number) as [number, number, number], month = far.split(' ')[2]!
+    await p.type(Key.ENTER, `Book ${sd}/${sm}/${sy}`, Key.ENTER, `Pack ${far.split(' ')[1]} ${month}`, Key.ENTER, `Late ${slash(addDays(now, -1))}`, Key.ESCAPE); await sleep(120)
+    const shown = [`${formatDay(now)}|today|today`, `${formatDay(soon)}|soon|in 2 days`, `${far}|far|`, `${formatDay(addDays(now, -1))}|late|1 day over`]
+    // Dates sit in the page in the order of their ids, not the order on screen.
+    const sorted = async () => (await dates(p)).sort()
+    same('Dates', await sorted(), [...shown].sort()); void y
+    await p.reload(); same('After a reload', await sorted(), [...shown].sort())
+    // Ticking a task clears its warning.
+    const pay = await p.line(`Pay ${formatDay(now)} please`); await p.click(pay.x + 4, pay.y + pay.h / 2); await p.chord(Key.CONTROL, Key.ENTER); await sleep(100)
+    ok(`Ticked off: ${await sorted()}`, (await sorted()).includes(`${formatDay(now)}|far|`)); await p.type(Key.ESCAPE)
+    // Changing one by clicking it.
+    const at = await p.js<{ x: number; y: number }>(`const r = document.querySelector('.date.late').getBoundingClientRect(); return { x: r.left + 20, y: r.top + r.height / 2 }`)
+    await p.click(at.x, at.y); await p.press('Tomorrow'); await sleep(120)
+    ok(`Changed: ${await sorted()}`, (await sorted()).includes(`${formatDay(addDays(now, 1))}|soon|tomorrow`) && !(await sorted()).some(t => t.includes('|late|')))
+    await p.type(Key.ESCAPE); await p.press('Board settings'); await p.press('Days of warning before a date'); await p.chord(Key.CONTROL, 'a'); await p.type('60', Key.ENTER); await sleep(100)
+    ok(`Sixty days of warning: ${await sorted()}`, (await sorted()).includes(`${far}|soon|in 40 days`)); await p.press('Close board settings')
+  }],
+  ['dates: undo brings back what was typed for good, and ordinary numbers are left alone', async ({ p }) => {
+    await p.type('n'); await p.type('Notes', Key.ENTER, 'open 24/7 and 5/1 '); await sleep(80)
+    ok(`One date: ${await p.lines()}`, /^open 24\/7 and \w{3} 5 Jan \d{4} ?$/.test((await p.lines())[0]![1]!))
+    await p.chord(Key.CONTROL, 'z'); await sleep(80); await p.type('x', Key.ESCAPE); await sleep(80)
+    ok(`Typed text back: ${await p.lines()}`, /^open 24\/7 and 5\/1 ?x$/.test((await p.lines())[0]![1]!))
+    await p.type('n'); await p.type('5 Jan 2031 is ok', Key.ESCAPE); await sleep(80); ok('The year typed is the year kept', (await p.lines()).some(l => l[0] === 'Sun 5 Jan 2031 is ok'))
+  }],
+  ['spacing: a dropped bubble slides clear, a growing one pushes, one undo restores both, and the keyboard steps over', async ({ p }) => {
+    await add(p, 'Alpha', 'Beta', 'Gamma', 'Delta'); const [a, b] = [await named(p, 'Alpha'), await named(p, 'Beta')]
+    const spots = async () => Object.fromEntries((await p.board()).map(x => [x.lines[0], [Math.round(x.x), Math.round(x.y)]]))
+    const start = await spots()
+    await p.drag(grab(b), [grab(a)[0] + 12, grab(a)[1] + 4]); await sleep(120)
+    same('Overlaps after a drop', overlapping(await p.board()), []); const now = await spots()
+    same('Only the dropped bubble moves', Object.keys(now).filter(k => String(now[k]) !== String(start[k])), ['Beta'])
+    await p.chord(Key.CONTROL, 'z'); await sleep(100); same('One undo for the drop', await spots(), start)
+    await p.chord(Key.CONTROL, Key.SHIFT, 'z'); await sleep(100); same('Redo', await spots(), now)
+    await pick(p, 'Alpha'); await p.type(Key.ENTER)
+    for (let i = 0; i < 9; i++) await p.type(Key.ENTER, `a line that makes the bubble bigger ${i}`)
+    await sleep(150); same('Overlaps after growing', overlapping(await p.board()), []); await p.type(Key.ESCAPE)
+    await pick(p, 'Delta'); for (let i = 0; i < 25; i++) await p.chord(Key.SHIFT, Key.ARROW_UP)
+    await sleep(100); same('Overlaps after moving by keyboard', overlapping(await p.board()), [])
+    await p.type('s'); await p.press('Burst'); await p.press('Large text'); await p.press('Wide marker pen'); await sleep(150); same('Overlaps after a style change', overlapping(await p.board()), [])
+    const last = await spots(); await p.reload(); await p.type('f'); await sleep(100); same('Bubbles after a reload', Object.keys(await spots()).sort(), Object.keys(last).sort()); same('Overlaps after a reload', overlapping(await p.board()), [])
+  }],
+  ['spacing: bubbles of one colour are kept together when the board is set that way', async ({ p }) => {
+    await add(p, 'R1', 'G1', 'R2', 'G2', 'Plain', 'R3')
+    for (const [t, colour] of [['R1', 'Pastel red'], ['R2', 'Pastel red'], ['R3', 'Pastel red'], ['G1', 'Pastel green'], ['G2', 'Pastel green']] as const) { await pick(p, t); await p.type('s'); await p.press(colour); await p.press('Close style panel'); await p.type(Key.ESCAPE); await p.type('f'); await sleep(60) }
+    const together = async (...titles: string[]) => {
+      const all = (await p.board()).filter(b => titles.includes(b.lines[0]!)), z = (await p.js<number>(`return parseInt([...document.querySelectorAll('.zoom button')][1].textContent)`)) / 100, near = 76 * z, seen = new Set([all[0]!])
+      for (const a of seen) for (const b of all) if (a.x < b.x + b.w + near && b.x < a.x + a.w + near && a.y < b.y + b.h + near && b.y < a.y + a.h + near) seen.add(b)
+      return seen.size === titles.length
+    }
+    await p.press('Board settings'); await p.press('Keep bubbles of the same colour together'); await sleep(150); await p.press('Close board settings')
+    ok('Reds together', await together('R1', 'R2', 'R3')); ok('Greens together', await together('G1', 'G2')); same('Overlaps', overlapping(await p.board()), [])
+    await p.js(`document.querySelector('.canvas').focus()`); await p.type('f'); await sleep(80); const r = await named(p, 'R3'); await p.drag(grab(r), [1200, 640]); await sleep(150)
+    ok('A red dragged away comes back', await together('R1', 'R2', 'R3')); same('Overlaps after the drag', overlapping(await p.board()), [])
+    await p.type(Key.ESCAPE, 'f'); await sleep(80); await pick(p, 'G2'); await p.type('s'); await p.press('Pastel red'); await sleep(150); ok('A bubble that turns red joins the reds', await together('R1', 'R2', 'R3', 'G2')); same('Overlaps after a new colour', overlapping(await p.board()), [])
+  }],
+  ['arrows: drawn by dragging, changed, attached while bubbles move, and removed', async ({ p }) => {
+    await add(p, 'Start', 'Finish'); await pick(p, 'Start')
+    const h = await p.js<{ x: number; y: number }>(`const r = document.querySelector('.bubble.on .handle').getBoundingClientRect(); return { x: r.left + 13, y: r.top + 13 }`), f = await named(p, 'Finish')
+    await p.drag([h.x, h.y], [f.x + f.w / 2, f.y + f.h / 2]); await p.until('an arrow', async () => (await links(p)).length === 1); same('Arrow', await links(p), ['Arrow from Start to Finish'])
+    const path = () => p.js<string>(`return document.querySelector('[data-link] .stroke').getAttribute('d')`), before = await path()
+    await p.press('Reverse'); await sleep(50); same('Reversed', await links(p), ['Arrow from Finish to Start']); await p.press('Two-way arrow'); await sleep(50); same('Two-way', await links(p), ['Two-way arrow from Finish to Start'])
+    same('Two heads', await p.js(`return document.querySelectorAll('[data-link] .head').length`), 2); await p.press('Plain line'); await sleep(50); same('No heads', await p.js(`return document.querySelectorAll('[data-link] .head').length`), 0)
+    await p.type(Key.ESCAPE); const g = await named(p, 'Finish'); await p.drag(grab(g), [grab(g)[0] + 60, grab(g)[1] + 220]); await sleep(100); ok('The arrow follows the bubble', (await path()) !== before)
+    await p.reload(); same('After a reload', await links(p), ['Line from Finish to Start'])
+    await pick(p, 'Start'); await p.type(Key.DELETE); await p.press('Delete'); await sleep(100); same('Hidden with a deleted bubble', await links(p), []); await p.press('Undo'); await sleep(100); same('Back with it', await links(p), ['Line from Finish to Start'])
+    const mid = await p.js<{ x: number; y: number }>(`const l = document.querySelector('[data-link] .stroke'), q = l.getPointAtLength(l.getTotalLength() / 2).matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }`)
+    await p.click(mid.x, mid.y); await p.press('Delete arrow'); await sleep(80); same('Deleted', await links(p), []); await p.chord(Key.CONTROL, 'z'); await sleep(80); same('Undo', (await links(p)).length, 1)
+  }],
+  ['arrows: made, opened and deleted by keyboard alone', async ({ p }) => {
+    await add(p, 'Upper', 'Lower'); await p.type(Key.ARROW_RIGHT); await sleep(60)
+    const from = await p.js<string>(`return document.querySelector('.bubble.on').dataset.bubbleId`); await p.type('l'); await sleep(60)
+    const first = (await p.board()).find(b => b.id === from)!.lines[0]; await p.type(first === 'Upper' ? Key.ARROW_DOWN : Key.ARROW_UP); await sleep(60); await p.type(Key.ENTER); await sleep(100)
+    same('Made', await links(p), [`Arrow from ${first} to ${first === 'Upper' ? 'Lower' : 'Upper'}`])
+    await p.type(Key.ENTER); await sleep(60); ok('Enter goes to the options', await p.js(`return !!document.activeElement.closest('.link-bar')`)); await p.type(Key.ESCAPE); await sleep(60)
+    await p.type(Key.DELETE); await sleep(80); same('Deleted', await links(p), [])
+    await p.type(Key.ESCAPE); await p.type(Key.ARROW_RIGHT, 'l'); await sleep(60); await p.type(Key.ESCAPE); await sleep(50); ok('Escape cancels', !(await p.js(`return !!document.querySelector('.canvas.linking')`)))
+  }],
+)
+
 async function measure({ p, note }: Ctx) {
   await p.paste(Array.from({ length: 60 }, (_, i) => `# Bubble ${i + 1}\n${Array.from({ length: 5 }, (_, j) => `- line ${j + 1}`).join('\n')}`).join('\n')); await p.press('Several bubbles'); await p.press('Add')
   await p.until('60 bubbles', async () => (await p.board()).length === 60, 20_000); await sleep(500); await p.type(Key.ESCAPE); await p.type('0'); await p.type('n'); await sleep(200)
@@ -225,11 +353,15 @@ cases.push(['accessibility: automated checks find nothing on the board, its pane
   }
   await check('empty board')
   await p.paste('# Website\n- [ ] Homepage\n## Later\n- Fonts\n# Events\n- Venue'); await sleep(100); await check('paste'); await p.press('Add'); await sleep(400)
-  await p.type('s'); await p.press('Questions'); await sleep(100); await check('styles'); await p.type(Key.ESCAPE)
+  await p.type('s'); await p.press('Questions'); await sleep(100); await check('styles')
+  for (const palette of ['Fluoro', 'Bold', 'Greyscale']) { await p.press(palette); await p.press('Recolour whole board'); await sleep(80); await check(`${palette} board`) }
+  await p.type(Key.ESCAPE)
+  await p.press('Board settings'); await check('board settings'); await p.press('Close board settings')
+  { const l = await p.line('Homepage'); await p.click(l.x + 5, l.y + l.h / 2); await p.type(Key.END, ' 5/1/2020 '); await sleep(80); await p.chord(Key.CONTROL, '.'); await sleep(60); await check('line options'); await p.press('Copy to…'); await sleep(60); await check('copy'); await p.type(Key.ESCAPE); await p.click(700, 700); await sleep(60) }
   await p.press('Categories'); await check('categories'); await p.press('Close categories')
   await p.press('Deleted'); await check('deleted'); await p.type(Key.ESCAPE)
   await p.press('Shortcuts'); await check('shortcuts'); await p.type(Key.ESCAPE)
   await p.press('Quick capture'); await sleep(200); await check('quick capture'); await p.type(Key.ESCAPE); await p.saved()
   await p.press('Your boards'); await p.until('the list', () => p.has('Create board')); await check('boards')
-  note('axe-core, WCAG 2.2 A and AA rules, 8 screens')
+  note('axe-core, WCAG 2.2 A and AA rules, 14 screens')
 }])

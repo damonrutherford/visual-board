@@ -1,3 +1,4 @@
+import { formatDay, nearness, tidyDates, type Day } from '../../shared/dates'
 import { memo, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import * as m from '../../shared/model'
 import { runsOf, textOf } from '../../shared/richtext'
@@ -5,21 +6,25 @@ import { day, Icon } from '../ui/bits'
 import type { CanvasController } from './canvas'
 import { createEditor, type Hooks } from './editor'
 
-interface Props { item: m.Item; look: string; live: boolean; z: number; wide: boolean; inLines: boolean; c: CanvasController; hooks: Hooks }
+interface Props { item: m.Item; look: string; now: Day; warnDays: number; live: boolean; z: number; wide: boolean; inLines: boolean; c: CanvasController; hooks: Hooks }
+
+/** Finished work needs no warning about its dates. */
+const isSettled = (item: m.Item) => (item.type === 'task' && !!item.done) || (item.type === 'question' && !!item.answer)
 
 /** One line. It keeps the same element on the page for life, whichever bubble it belongs to. */
-export const ItemView = memo(function ItemView({ item, look, live, z, wide, inLines, c, hooks }: Props) {
+export const ItemView = memo(function ItemView({ item, look, now, warnDays, live, z, wide, inLines, c, hooks }: Props) {
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => c.attachItem(item.id, el.current!), [c, item.id])
   const { session } = c
   const done = item.type === 'task' && !!item.done
+  const settled = isSettled(item)
   const kindName = item.kind === 'heading' ? 'Heading' : item.kind === 'section' ? 'Section' : item.depth > 0 ? `Line, level ${item.depth + 1}` : 'Line'
   const label = `${kindName}${item.type === 'note' ? '' : `, ${item.type}${done ? ', completed' : item.type === 'question' && item.answer ? ', answered' : ''}`}`
   return (
     <div ref={el} id={`item-${item.id}`} data-item={item.id} data-bubble={item.bubble} data-look={look} className={`item ${item.kind}${done ? ' done' : ''}${wide ? ' broad' : ''}${inLines ? ' picked' : ''}`} style={{ zIndex: z, paddingLeft: item.depth * 22 }}>
       <Marker item={item} onToggle={() => session.act((d, me) => m.setDone(d, me, item.id, !item.done))} onMenu={() => hooks.onMenu(item.id)} />
       <div className="content">
-        {live ? <LiveText item={item} label={label} c={c} hooks={hooks} /> : <StillText item={item} />}
+        {live ? <LiveText item={item} label={label} dates={`${now} ${warnDays} ${settled}`} c={c} hooks={hooks} /> : <StillText item={item} now={now} warnDays={warnDays} />}
         {item.type === 'question' && <Answer item={item} c={c} />}
         {item.type === 'decision' && <Agreed item={item} c={c} />}
       </div>
@@ -37,7 +42,7 @@ function Marker({ item, onToggle, onMenu }: { item: m.Item; onToggle: () => void
   return null
 }
 
-function LiveText({ item, label, c, hooks }: { item: m.Item; label: string; c: CanvasController; hooks: Hooks }) {
+function LiveText({ item, label, dates, c, hooks }: { item: m.Item; label: string; dates: string; c: CanvasController; hooks: Hooks }) {
   const host = useRef<HTMLDivElement>(null)
   // A layout effect, so that the editor exists before the next key press arrives.
   useLayoutEffect(() => {
@@ -46,13 +51,26 @@ function LiveText({ item, label, c, hooks }: { item: m.Item; label: string; c: C
     return () => { off(); editor.destroy() }
   }, [item.id, item.body, c, hooks])
   useLayoutEffect(() => { host.current!.firstElementChild?.setAttribute('aria-label', label) }, [label, item.body])
+  // Ticking a task, midnight or a new setting changes how dates look without changing the text.
+  useLayoutEffect(() => { const e = c.editors.get(item.id); if (e && !e.isDestroyed) e.view.dispatch(e.state.tr) }, [dates, c, item.id])
   return <div ref={host} />
 }
 
-function StillText({ item }: { item: m.Item }) {
+function Dated({ text, item, now, warnDays }: { text: string; item: m.Item; now: Day; warnDays: number }) {
+  const out: ReactNode[] = []
+  let at = 0
+  for (const d of tidyDates(text)) {
+    const { level, note } = nearness(d.day, now, warnDays, isSettled(item))
+    out.push(text.slice(at, d.from), <span key={d.from} className={`date ${level}`} data-note={note || undefined}>{formatDay(d.day)}</span>)
+    at = d.to
+  }
+  return <>{out}{text.slice(at)}</>
+}
+
+function StillText({ item, now, warnDays }: { item: m.Item; now: Day; warnDays: number }) {
   const [, again] = useReducer((n: number) => n + 1, 0)
   useLayoutEffect(() => { item.body.observeDeep(again); return () => item.body.unobserveDeep(again) }, [item.body])
-  return <div className="text"><p>{runsOf(item.body).map((run, i) => run.text === '\n' ? <br key={i} /> : <Formatted key={i} marks={run.marks ?? {}}>{run.text}</Formatted>)}{!textOf(item.body) && <br />}</p></div>
+  return <div className="text"><p>{runsOf(item.body).map((run, i) => run.text === '\n' ? <br key={i} /> : <Formatted key={i} marks={run.marks ?? {}}><Dated text={run.text} item={item} now={now} warnDays={warnDays} /></Formatted>)}{!textOf(item.body) && <br />}</p></div>
 }
 function Formatted({ marks, children }: { marks: NonNullable<ReturnType<typeof runsOf>[number]['marks']>; children: ReactNode }) {
   let out = children

@@ -4,7 +4,10 @@ import type { AddressInfo } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import type { WebDriver } from 'selenium-webdriver'
-import { cases, ok, same } from './cases'
+import * as Y from 'yjs'
+import { writeBackup } from '../../src/client/backup'
+import * as m from '../../src/shared/model'
+import { cases, ok, overlapping, same } from './cases'
 import { Key, launch, Page, sleep, type Browser } from './harness'
 
 /*
@@ -107,6 +110,17 @@ const own: [string, (x: Own) => Promise<void>][] = [
       await openFile(other, path); await toast(other, 'both sets of changes were kept'); await listed(other, 'Moving house'); await openBoard(other, 'Moving house')
       await other.until('all three bubbles', async () => (await other.board()).length === 3)
     } finally { await other.d.quit() }
+  }],
+  ['web: a board from before bubbles kept apart opens, is sorted out once, and can be put back', async ({ p, downloads }) => {
+    // Written the way version 1 wrote it: no colours, arrows or settings, and bubbles on top of each other.
+    const doc = new Y.Doc(), me = { id: 'x', name: 'Sam' }
+    m.metaMap(doc).set('schema', 1)
+    ;[['Old one', 0, 0], ['Old two', 40, 20], ['Old three', 60, 40], ['Far away', 700, 0]].forEach(([t, x, y], i) => { const { bubble, heading } = m.createBubble(doc, me, { x: Number(x), y: Number(y), at: 1000 + i, runs: [{ text: String(t) }], ...(i ? {} : { category: 'red' as const }) }); m.addLines(doc, me, bubble, heading, [{ depth: 0, runs: [{ text: 'a line' }] }]) })
+    const path = join(downloads, 'old.json'); await writeFile(path, writeBackup([{ id: crypto.randomUUID(), name: 'Old board', data: Y.encodeStateAsUpdate(doc) }]))
+    await p.d.get(base); await atList(p); await openFile(p, path); await listed(p, 'Old board'); await openBoard(p, 'Old board'); await toast(p, 'moved apart')
+    same('Text', (await p.lines()).map(l => l.join()).sort(), ['Far away,a line', 'Old one,a line', 'Old three,a line', 'Old two,a line']); same('Overlaps', overlapping(await p.board()), [])
+    await p.press('Undo'); await sleep(150); same('Undo puts them all back', overlapping(await p.board()).length, 3)
+    await p.reload(); await toast(p, 'moved apart'); await p.reload(); await sleep(300); same('Settled', overlapping(await p.board()), []); ok('Nothing more to say', !(await p.js<string>(`return document.querySelector('.toasts').textContent`)).includes('moved apart'))
   }],
 ]
 

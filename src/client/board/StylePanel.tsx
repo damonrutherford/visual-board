@@ -1,12 +1,13 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import * as m from '../../shared/model'
 import { outline } from '../../shared/shapes'
-import { ALIGNS, CATEGORY_COLOURS, CATEGORY_IDS, FONTS, NO_CATEGORY, OUTLINES, SHAPES, SIZES, STICKERS } from '../../shared/styles'
+import { ALIGNS, CATEGORY_COLOURS, CATEGORY_IDS, colourName, coloursIn, FONTS, MARKER_WIDTHS, NO_CATEGORY, OUTLINES, PALETTE_IDS, PALETTES, paint, SHAPES, SIZES, STICKERS } from '../../shared/styles'
 import { useStore } from '../store'
-import { Icon } from '../ui/bits'
+import { Icon, notifyUndo } from '../ui/bits'
 import type { CanvasController, Look } from './canvas'
 
 const SHAPE_NAMES = { rounded: 'Rounded', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
+const OUTLINE_NAMES = { solid: 'Solid', dashed: 'Dashed', double: 'Double', thick: 'Thick', 'marker-fine': 'Fine marker pen', marker: 'Marker pen', 'marker-wide': 'Wide marker pen' }
 const FONT_NAMES = { plain: 'Plain', serif: 'Serif', rounded: 'Friendly', hand: 'Handwritten' }
 
 export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () => void }) {
@@ -28,14 +29,29 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
     <button
       key={key} type="button" className={`choice ${className}`} aria-pressed={on} title={name} aria-label={name}
       onPointerEnter={() => c.preview.set(look)} onPointerLeave={() => c.preview.set(null)} onFocus={() => c.preview.set(look)} onBlur={() => c.preview.set(null)}
-      onClick={() => { c.session.act(doc => { if (look.style) m.setStyle(doc, ids, look.style); if (look.category !== undefined) m.setCategory(doc, ids, look.category) }) }}
+      onClick={() => { c.session.act(doc => { if (look.style) m.setStyle(doc, ids, look.style); if (look.category !== undefined) m.setCategory(doc, ids, look.category); if (look.colour !== undefined) m.setColour(doc, ids, look.colour) }) }}
     >{body}</button>
   )
   const category = same(b => b.category)
+  const colour = same(b => b.colour)
+  const { palette } = board.settings
   return (
-    <section className="panel style-panel" aria-label="Style and category" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
+    <section className="panel style-panel" aria-label="Style and colour" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
       <header><h2>Style{ids.length > 1 ? ` ${ids.length} bubbles` : ''}</h2><button type="button" className="icon" aria-label="Close style panel" onClick={onClose}><Icon name="close" /></button></header>
-      <fieldset><legend>Category and colour</legend><div className="row">
+      <fieldset><legend>Colour</legend>
+        <div className="row palettes" role="group" aria-label="Palette">
+          {PALETTE_IDS.map(id => <button key={id} type="button" className="choice text-choice" aria-pressed={palette === id} onClick={() => c.session.act(doc => m.setSettings(doc, { palette: id }))}>
+            {PALETTES[id].name}<span className="strip" aria-hidden="true">{PALETTES[id].colours.slice(1, 7).map(([, fill]) => <i key={fill} style={{ background: fill }} />)}</span></button>)}
+        </div>
+        <div className="row colours">
+          {coloursIn(palette).map(id => { const p = paint({ colour: id, category: null }); return option(id, colourName(id), colour === id, { colour: id }, <span className="swatch" style={{ background: p.fill, borderColor: p.line }} />) })}
+        </div>
+        <div className="row">
+          {option('own', 'Use the category’s colour', colour === null, { colour: null }, 'Use the category’s colour', 'text-choice')}
+          <button type="button" className="choice text-choice" onClick={() => { c.session.act(doc => m.recolour(doc, palette)); notifyUndo(`The whole board now uses ${PALETTES[palette].name}.`, c.session.undoLater()) }}>Recolour whole board</button>
+        </div>
+      </fieldset>
+      <fieldset><legend>Category</legend><div className="row">
         {option('none', 'No category', category === null, { category: null }, <span className="swatch" style={{ background: NO_CATEGORY.fill, borderColor: NO_CATEGORY.ink }} />, 'named')}
         {CATEGORY_IDS.map(id => option(id, board.categories[id], category === id, { category: id }, <><span className="swatch" style={{ background: CATEGORY_COLOURS[id].fill, borderColor: CATEGORY_COLOURS[id].ink }} /><span className="caption">{board.categories[id]}</span></>, 'named'))}
       </div></fieldset>
@@ -43,7 +59,7 @@ export function StylePanel({ c, onClose }: { c: CanvasController; onClose: () =>
         {SHAPES.map(s => option(s, SHAPE_NAMES[s], same(b => b.style.shape) === s, { style: { shape: s } }, <svg viewBox="-32 -28 104 76" className="sample" aria-hidden="true"><path d={samples[s]} /></svg>))}
       </div></fieldset>
       <fieldset><legend>Outline</legend><div className="row">
-        {OUTLINES.map(o => option(o, o[0]!.toUpperCase() + o.slice(1), same(b => b.style.outline) === o, { style: { outline: o } }, <span className={`line-sample ${o}`} />))}
+        {OUTLINES.map(o => option(o, OUTLINE_NAMES[o], same(b => b.style.outline) === o, { style: { outline: o } }, MARKER_WIDTHS[o] ? <svg viewBox="0 0 60 42" className="pen" style={{ strokeWidth: MARKER_WIDTHS[o]! / 2.6 }} aria-hidden="true"><path d="M35 3C10 6 6 14 7 23C8 36 24 37 34 36C50 34 55 27 53 18C51 9 40 8 27 9" /></svg> : <span className={`line-sample ${o}`} />))}
       </div></fieldset>
       <fieldset><legend>Heading font</legend><div className="row">
         {FONTS.map(f => option(f, FONT_NAMES[f], same(b => b.style.font) === f, { style: { font: f } }, <span data-font={f}>{FONT_NAMES[f]}</span>, 'text-choice'))}

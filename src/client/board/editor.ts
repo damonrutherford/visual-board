@@ -8,9 +8,11 @@ import Link from '@tiptap/extension-link'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
 import { Plugin, TextSelection } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { ySyncPlugin } from '@tiptap/y-tiptap'
 import type * as Y from 'yjs'
 import * as m from '../../shared/model'
+import { findDates, formatDay, formatRuns, nearness, tidyDates } from '../../shared/dates'
 import { parseHtml, parseText, type Line } from '../../shared/paste'
 import { safeHref, textOf, type Run } from '../../shared/richtext'
 import { TEXT_COLOURS } from '../../shared/styles'
@@ -27,6 +29,8 @@ const Colour = Mark.create({
 export interface Hooks {
   onPaste(lines: Line[], itemId: string): void
   onMenu(itemId: string): void
+  /** Opens the calendar on the nth date in a line. */
+  onDate(itemId: string, n: number): void
   onFormat(): void
   onLink(): void
   notify(message: string): void
@@ -43,6 +47,37 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
   const { session } = c
   const here = () => c.item(id)
   const lineBeside = (step: -1 | 1) => { const f = here(); return f ? f.bubble.items[f.bubble.items.findIndex(i => i.id === id) + step] : undefined }
+
+  /** What was typed for each date that has been tidied, so that undoing it is final. */
+  const tidied = new Set<string>()
+  const refused = new Set<string>()
+  let typed = false
+  let edited = false
+  const lineText = (e: Editor) => e.state.doc.textBetween(1, e.state.doc.content.size - 1, '', '\n')
+  const tidy = (e: Editor, leaving: boolean) => {
+    if (e.isDestroyed || e.view.composing) return
+    const text = lineText(e)
+    const caret = e.state.selection.head - 1
+    const found = findDates(text, c.today.get()).filter(d => !d.tidy && !refused.has(d.raw)
+      // While typing, a date is left alone until it is clearly finished.
+      && (leaving || (caret > d.to && !(d.open && caret <= d.to + /^[\s,]*\d{0,4}/.exec(text.slice(d.to))![0].length)))
+      && !e.state.doc.rangeHasMark(d.from + 1, d.to + 1, e.schema.marks.link!))
+    if (!found.length) return
+    let { tr } = e.state
+    for (const d of found.reverse()) {
+      tidied.add(d.raw)
+      tr = tr.replaceWith(d.from + 1, d.to + 1, e.schema.text(formatDay(d.day), e.state.doc.resolve(d.from + 2).marks()))
+    }
+    // A step of its own, so that one undo brings back exactly what was typed.
+    session.undo.stopCapturing()
+    e.view.dispatch(tr)
+    session.undo.stopCapturing()
+  }
+  const undone = () => {
+    if (!tidied.size || editor.isDestroyed) return
+    const text = lineText(editor)
+    for (const raw of tidied) if (text.includes(raw)) refused.add(raw)
+  }
 
   const keys = Extension.create({
     name: 'lineKeys',
@@ -72,6 +107,7 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
         Enter: () => {
           const found = here()
           if (!found) return true
+          if (edited) tidy(editor, true)
           const { item } = found
           const { doc } = editor.state
           const { from, to } = caret()
@@ -130,7 +166,19 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
       ySyncPlugin(body),
       new Plugin({
         props: {
+          decorations(state) {
+            const dates = tidyDates(state.doc.textBetween(1, state.doc.content.size - 1, '', '\n'))
+            const item = dates.length ? here()?.item : null
+            if (!item) return null
+            const settled = (item.type === 'task' && !!item.done) || (item.type === 'question' && !!item.answer)
+            return DecorationSet.create(state.doc, dates.map((d, n) => {
+              const { level, note } = nearness(d.day, c.today.get(), c.board.settings.warnDays, settled)
+              return Decoration.inline(d.from + 1, d.to + 1, { class: `date ${level}`, 'data-n': String(n), title: 'Click to change the date', ...(note ? { 'data-note': note } : {}) })
+            }))
+          },
           handleTextInput(view, from, to, text) {
+            typed = true
+            edited = true
             const kind = here()?.item.kind
             if (text !== ' ' || from !== to || !kind) return false
             const before = view.state.doc.textBetween(1, from, '', ' ')
@@ -153,7 +201,7 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
             session.undo.stopCapturing()
             // A single line goes in as typed, without reading "- " or "# " as structure.
             const runs = html && lines[0] ? lines[0].runs : [{ text: text.replace(/\r?\n/g, ' ') }]
-            const nodes = toNodes(view.state.schema, runs)
+            const nodes = toNodes(view.state.schema, formatRuns(runs, c.today.get()))
             const { from, to } = view.state.selection
             const tr = view.state.tr.replaceWith(from, to, nodes)
             tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(to)))
@@ -163,6 +211,8 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
           },
           handleDrop: () => true,
           handleClick(_view, _pos, event) {
+            const date = (event.target as HTMLElement).closest<HTMLElement>('.date')
+            if (date && !event.shiftKey && !event.ctrlKey && !event.metaKey) { hooks.onDate(id, Number(date.dataset.n)); return true }
             const link = (event.target as HTMLElement).closest('a')
             const href = link && safeHref(link.getAttribute('href'))
             if (!href || !(event.ctrlKey || event.metaKey)) return false
@@ -174,7 +224,7 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
     ],
   })
 
-  return new Editor({
+  const editor = new Editor({
     element,
     injectCSS: false,
     enableInputRules: false,
@@ -185,8 +235,13 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
     ],
     editorProps: { attributes: { class: 'text', tabindex: '-1', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true' } },
     onFocus: () => c.editorFocused(id),
+    onUpdate: ({ editor: e }) => { if (typed) { typed = false; tidy(e, false) } },
+    onBlur: ({ editor: e }) => { if (edited) { edited = false; tidy(e, true) } },
+    onDestroy: () => session.undo.off('stack-item-popped', undone),
     onTransaction: ({ transaction }) => { if (transaction.docChanged || transaction.selectionSet) queueMicrotask(() => c.revealCaret()) },
   })
+  session.undo.on('stack-item-popped', undone)
+  return editor
 }
 
 function toNodes(schema: Editor['schema'], runs: Run[]) {

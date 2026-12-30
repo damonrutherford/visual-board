@@ -1,6 +1,6 @@
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
-import { bubblesMap, categoriesMap, itemsMap, LOCAL, readBoard, type Board, type Person } from '../../shared/model'
+import { bubblesMap, categoriesMap, itemsMap, linksMap, LOCAL, readBoard, settingsMap, type Board, type Person } from '../../shared/model'
 import { WEB } from '../mode'
 import { Store } from '../store'
 import { BrowserLink } from '../web/link'
@@ -18,7 +18,7 @@ export class BoardSession {
   private readonly link: BoardLink
 
   constructor(readonly id: string, readonly me: Person) {
-    const scope = [itemsMap(this.doc), bubblesMap(this.doc), categoriesMap(this.doc)] as Y.AbstractType<unknown>[]
+    const scope = [itemsMap(this.doc), bubblesMap(this.doc), categoriesMap(this.doc), linksMap(this.doc), settingsMap(this.doc)] as Y.AbstractType<unknown>[]
     this.undo = new Y.UndoManager(scope, { trackedOrigins: new Set([LOCAL, ySyncPluginKey]) })
     const history = () => this.history.set({ undo: this.undo.undoStack.length > 0, redo: this.undo.redoStack.length > 0 })
     for (const event of ['stack-item-added', 'stack-item-popped', 'stack-cleared'] as const) this.undo.on(event, history)
@@ -28,6 +28,8 @@ export class BoardSession {
     itemsMap(this.doc).observeDeep(events => { if (events.some(e => e.target instanceof Y.Map)) refresh() })
     bubblesMap(this.doc).observeDeep(refresh)
     categoriesMap(this.doc).observe(refresh)
+    linksMap(this.doc).observeDeep(refresh)
+    settingsMap(this.doc).observe(refresh)
 
     this.link = WEB ? new BrowserLink(this) : new ServerLink(this)
   }
@@ -36,6 +38,19 @@ export class BoardSession {
   act<T>(fn: (doc: Y.Doc, me: Person) => T): T {
     this.undo.stopCapturing()
     try { return fn(this.doc, this.me) } finally { this.undo.stopCapturing() }
+  }
+  /** Runs a change that follows from the last one, such as neighbours making room, so that one undo covers both. */
+  follow(fn: (doc: Y.Doc) => void) {
+    const { undo } = this
+    const open = undo.lastChange
+    if (undo.undoStack.length) undo.lastChange = Date.now()
+    fn(this.doc)
+    if (!open) undo.stopCapturing()
+  }
+  /** An Undo for a message about the last change. It does nothing once something newer has happened. */
+  undoLater(): () => boolean {
+    const step = this.undo.undoStack.at(-1)
+    return () => { const last = !!step && this.undo.undoStack.at(-1) === step; if (last) this.undo.undo(); return last }
   }
   async whenSaved(ms = 15000) {
     const end = Date.now() + ms

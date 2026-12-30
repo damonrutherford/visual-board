@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { outline } from '../../src/shared/shapes'
-import { CATEGORY_COLOURS, HIGHLIGHT, NO_CATEGORY, SHAPES, TEXT_COLOURS } from '../../src/shared/styles'
+import { markerLoop, outline } from '../../src/shared/shapes'
+import { CATEGORY_COLOURS, HIGHLIGHT, coloursIn, inPalette, NO_CATEGORY, paint, PALETTE_IDS, SHAPES, TEXT_COLOURS } from '../../src/shared/styles'
 
 const inside = ([x, y]: number[], poly: [number, number][]) => {
   let hit = false
@@ -27,6 +27,44 @@ describe.each(SHAPES)('%s outline', shape => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(1200 * 1.25)
   })
   it('stays the same between renders', () => expect(outline(shape, 200, 90, 'a').d).toBe(outline(shape, 200, 90, 'a').d))
+})
+
+describe.each(SHAPES)('marker pen round a %s bubble', shape => {
+  it.each([7, 13, 21])('with a pen %i wide never touches the text, and its ends cross', pen => {
+    for (let w = 40; w <= 460; w += 60) for (let h = 24; h <= 1600; h = Math.ceil(h * 1.5)) for (const id of ['a', 'bubble', 'z9']) {
+      const loop = markerLoop(shape, outline(shape, w, h, id).polygon, w, h, id, pen).polygon
+      for (const [x, y] of loop) {
+        const [dx, dy] = [Math.max(-x, 0, x - w), Math.max(-y, 0, y - h)]
+        expect(Math.hypot(dx, dy), `${w}x${h} ${id}`).toBeGreaterThan(pen / 2)
+      }
+      // Both lines can have a corner exactly where they cross, so points are counted rather than pairs of pieces.
+      const crossings = new Set<string>()
+      const side = (a: number[], b: number[], c: number[]) => Math.sign((b[0]! - a[0]!) * (c[1]! - a[1]!) - (b[1]! - a[1]!) * (c[0]! - a[0]!))
+      for (let i = 0; i < 20; i++) for (let j = loop.length - 21; j < loop.length - 1; j++) {
+        const [a, b, c, d] = [loop[i]!, loop[i + 1]!, loop[j]!, loop[j + 1]!]
+        if (side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b)) crossings.add([Math.round((a[0] + b[0] + c[0] + d[0]) / 80), Math.round((a[1] + b[1] + c[1] + d[1]) / 80)].join())
+      }
+      expect(crossings.size, `${w}x${h} ${id}`).toBeGreaterThanOrEqual(1)
+      const [first, ...others] = [...crossings].map(p => p.split(',').map(Number))
+      for (const o of others) expect(Math.hypot(o[0]! - first![0]!, o[1]! - first![1]!), `${w}x${h} ${id}`).toBeLessThan(2)
+    }
+  })
+})
+
+describe('palettes', () => {
+  it('keep all small print and outlines readable on every colour', () => {
+    for (const id of PALETTE_IDS.flatMap(coloursIn)) {
+      const { line, fill } = paint({ colour: id, category: null })
+      // Text, small print, links, open and settled signs, then every text colour.
+      for (const t of ['#1f2933', '#36424e', '#174d89', '#5c3f00', '#1f5224', ...Object.values(TEXT_COLOURS)]) expect(contrast(t, fill), `${t} on ${id}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(line, '#ffffff'), `outline of ${id}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+  it('keep different looks different when the board changes palette', () => {
+    const looks = [null, ...Object.keys(CATEGORY_COLOURS)].map(category => inPalette('fluoro', { colour: null, category: category as never }))
+    expect(new Set(looks).size).toBe(9)
+    expect(inPalette('ocean', { colour: 'pastel-4', category: 'teal' })).toBe('ocean-4')
+  })
 })
 
 describe('contrast', () => {

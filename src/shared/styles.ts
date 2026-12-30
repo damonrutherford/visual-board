@@ -1,5 +1,7 @@
 export const SHAPES = ['rounded', 'drawn', 'cloud', 'burst', 'note', 'speech'] as const
-export const OUTLINES = ['solid', 'dashed', 'double', 'thick'] as const
+export const OUTLINES = ['solid', 'dashed', 'double', 'thick', 'marker-fine', 'marker', 'marker-wide'] as const
+/** Pen widths of the outlines that look like a loop drawn with a marker pen. */
+export const MARKER_WIDTHS: Partial<Record<(typeof OUTLINES)[number], number>> = { 'marker-fine': 7, marker: 13, 'marker-wide': 21 }
 export const FONTS = ['plain', 'serif', 'rounded', 'hand'] as const
 export const SIZES = ['small', 'medium', 'large'] as const
 export const ALIGNS = ['left', 'centre'] as const
@@ -48,6 +50,42 @@ export const DEFAULT_CATEGORY_NAMES: Record<CategoryId, string> = {
 }
 /** The look of a bubble with no category. */
 export const NO_CATEGORY = { ink: '#1d5fa8', fill: '#f4f9fe' }
+
+/** What each place in a palette is called. Recolouring keeps the place, so bubbles that matched still match. */
+const HUES = ['teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple', 'blue', 'grey'] as const
+const SLOT_OF_CATEGORY: Record<CategoryId, number> = { teal: 0, green: 1, amber: 2, orange: 3, red: 4, pink: 5, purple: 6, grey: 8 }
+const SLOT_OF_NONE = 7
+type Pair = readonly [line: string, fill: string]
+/** Every fill is light enough for black text and every text colour. Every outline stands out from white. */
+export const PALETTES = {
+  pastel: { name: 'Pastel', hues: HUES, colours: [['#3f938f', '#cdeeea'], ['#5a9155', '#d6f0cf'], ['#a5842a', '#fff3c2'], ['#c0723a', '#ffdfc6'], ['#c9605f', '#ffd6d3'], ['#c2609a', '#fbd7ea'], ['#8d6cc0', '#e5d9f7'], ['#5583bd', '#d3e5fa'], ['#7c8791', '#e6eaee']] },
+  fluoro: { name: 'Fluoro', hues: HUES, colours: [['#00968f', '#5ffbee'], ['#0c9a2e', '#86ff7d'], ['#c28400', '#f8ff4a'], ['#d95f00', '#ffbe5c'], ['#ef2b3d', '#ffb0a9'], ['#e6008c', '#ffa8e2'], ['#9a2bff', '#dfb6ff'], ['#0082d6', '#7cdcff'], ['#6d7680', '#e4ecf2']] },
+  bold: { name: 'Bold', hues: HUES, colours: [['#00706c', '#8fdcd5'], ['#1b7a2f', '#a5dd9c'], ['#946800', '#ffd84d'], ['#c04a00', '#ffb87a'], ['#c01f2e', '#ffb0a8'], ['#b0186f', '#f9aed6'], ['#6429b0', '#d3baf6'], ['#134fa8', '#a9cdf8'], ['#2f3943', '#cdd5dc']] },
+  earthy: { name: 'Earthy', hues: ['sage', 'moss', 'wheat', 'terracotta', 'brick', 'rose', 'plum', 'slate', 'stone'], colours: [['#5f7f6c', '#d5e3d8'], ['#66702c', '#dfe3b8'], ['#97732a', '#f3e2b5'], ['#b05f35', '#f3cdb4'], ['#9c4335', '#eec3b8'], ['#a35f66', '#f0d3d2'], ['#76506e', '#e2d0de'], ['#4f6a78', '#cfdde3'], ['#7d7162', '#e9e2d7']] },
+  ocean: { name: 'Ocean', hues: ['lagoon', 'seaweed', 'sand', 'coral', 'starfish', 'shell', 'dusk', 'deep blue', 'mist'], colours: [['#0a8a94', '#b0ebee'], ['#1f8067', '#b5e6d3'], ['#94803f', '#f6ebc9'], ['#cb6245', '#ffd0c0'], ['#b94a55', '#fbc6c5'], ['#ad6a8c', '#f8dbe6'], ['#5a62ae', '#d0d5f7'], ['#14588f', '#b0d6f5'], ['#5f7f8d', '#dfecf1']] },
+  greyscale: { name: 'Greyscale', hues: ['white', 'pearl', 'silver', 'cloud', 'ash', 'steel', 'pewter', 'smoke', 'charcoal'], colours: [['#8a8a8a', '#ffffff'], ['#7f7f7f', '#f6f6f6'], ['#747474', '#eeeeee'], ['#686868', '#e6e6e6'], ['#5b5b5b', '#dedede'], ['#4d4d4d', '#d7d7d7'], ['#3d3d3d', '#d0d0d0'], ['#2a2a2a', '#cacaca'], ['#111111', '#c4c4c4']] },
+} as const satisfies Record<string, { name: string; hues: readonly string[]; colours: readonly Pair[] }>
+export type PaletteId = keyof typeof PALETTES
+export const PALETTE_IDS = Object.keys(PALETTES) as PaletteId[]
+/** A bubble's own colour: a palette and a place in it, such as "pastel-3". */
+export type ColourId = `${PaletteId}-${number}`
+export const coloursIn = (palette: PaletteId) => PALETTES[palette].colours.map((_, i): ColourId => `${palette}-${i}`)
+const COLOUR_IDS = new Set<string>(PALETTE_IDS.flatMap(coloursIn))
+export const isColour = (value: unknown): value is ColourId => typeof value === 'string' && COLOUR_IDS.has(value)
+const split = (colour: ColourId) => { const [palette, slot] = colour.split('-') as [PaletteId, string]; return { palette, slot: Number(slot) } }
+export const colourName = (colour: ColourId) => { const { palette, slot } = split(colour); return `${PALETTES[palette].name} ${PALETTES[palette].hues[slot]}` }
+/** The matching colour in another palette. */
+export const inPalette = (palette: PaletteId, look: { colour: ColourId | null; category: CategoryId | null }): ColourId =>
+  `${palette}-${look.colour ? split(look.colour).slot : look.category ? SLOT_OF_CATEGORY[look.category] : SLOT_OF_NONE}`
+
+/** The colours to draw a bubble in. Its own colour comes before its category's. The label keeps the category's ink. */
+export function paint(look: { colour: ColourId | null; category: CategoryId | null }): { line: string; fill: string; tag: string } {
+  const base = look.category ? CATEGORY_COLOURS[look.category] : NO_CATEGORY
+  if (!look.colour) return { line: base.ink, fill: base.fill, tag: base.ink }
+  const { palette, slot } = split(look.colour)
+  const [line, fill] = PALETTES[palette].colours[slot]!
+  return { line, fill, tag: base.ink }
+}
 
 /** Colours for selected words. All reach 4.5:1 on every fill above. */
 export const TEXT_COLOURS = { blue: '#1a4f8f', green: '#22592a', red: '#98221f', purple: '#5f3391', orange: '#853a00' } as const
