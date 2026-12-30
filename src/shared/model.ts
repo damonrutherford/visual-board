@@ -441,29 +441,44 @@ export function copyLine(doc: Y.Doc, by: Person, id: string, targets: CopyTarget
     const found = find(doc, id)
     if (!found) return []
     const { item, list } = found
-    interface Copy { spec: NewItem; under: Copy[] }
-    const copy = (i: Item): Copy => ({
-      spec: { kind: i.kind === 'heading' ? 'section' : i.kind, type: i.type, list: i.list, runs: runsOf(i.body) },
-      under: siblings(list, i.id).map(copy),
-    })
-    const root = copy(item)
+    const root = readCopy(list, item)
     const roots = [root]
-    if (item.kind === 'heading') for (const top of siblings(list, null)) (top.kind === 'section' ? roots : root.under).push(copy(top))
-    const now = Date.now()
-    const put = (c: Copy, bubble: string, parent: string | null, after: string | null): { id: string; order: string } => {
-      const order = keyBetween(after, null)
-      const made = putItem(doc, { bubble, parent, order }, by, c.spec, now)
-      let last: string | null = null
-      for (const child of c.under) last = put(child, bubble, made, last).order
-      return { id: made, order }
-    }
+    if (item.kind === 'heading') for (const top of siblings(list, null)) (top.kind === 'section' ? roots : root.under).push(readCopy(list, top))
     return targets.flatMap(({ bubble, section }) => {
       if (!isLive(bubblesMap(doc).get(bubble))) return []
       const there = itemsIn(doc, bubble)
       // A section cannot sit inside another, so it goes at the end of the bubble.
       const parent = root.spec.kind === 'item' && there.some(i => i.id === section && i.kind === 'section') ? section : null
       let last = siblings(there, parent).at(-1)?.order ?? null
-      return roots.map(c => { const made = put(c, bubble, parent, last); last = made.order; return made.id })
+      return roots.map(c => { const order = keyBetween(last, null); last = order; return putCopy(doc, by, c, { bubble, parent, order }) })
+    })
+  })
+}
+
+interface Copy { spec: NewItem; under: Copy[] }
+const readCopy = (list: Item[], i: Item): Copy => ({
+  spec: { kind: i.kind === 'heading' ? 'section' : i.kind, type: i.type, list: i.list, runs: runsOf(i.body) },
+  under: siblings(list, i.id).map(child => readCopy(list, child)),
+})
+function putCopy(doc: Y.Doc, by: Person, copy: Copy, place: { bubble: string; parent: string | null; order: string }): string {
+  const made = putItem(doc, place, by, copy.spec, Date.now())
+  let last: string | null = null
+  for (const child of copy.under) { last = keyBetween(last, null); putCopy(doc, by, child, { bubble: place.bubble, parent: made, order: last }) }
+  return made
+}
+
+/** Repeats lines of one bubble, with everything under them, straight after the last of them at the same level. Headings are left out. */
+export function duplicateLines(doc: Y.Doc, by: Person, ids: string[]): string[] {
+  return change(doc, () => {
+    const list = (ids[0] && find(doc, ids[0])?.list) || []
+    const under = new Set(ids.flatMap(id => descendants(list, id).map(i => i.id)))
+    // A line under another chosen line is copied along with it.
+    const roots = list.filter(i => ids.includes(i.id) && i.kind !== 'heading' && !under.has(i.id))
+    return [...new Set(roots.map(i => i.parent))].flatMap(parent => {
+      const [group, peers] = [roots.filter(i => i.parent === parent), siblings(list, parent)]
+      const next = peers[peers.indexOf(group.at(-1)!) + 1]?.order ?? null
+      let last = group.at(-1)!.order
+      return group.map(i => { last = keyBetween(last, next); return putCopy(doc, by, readCopy(list, i), { bubble: i.bubble, parent, order: last }) })
     })
   })
 }

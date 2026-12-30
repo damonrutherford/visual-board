@@ -29,6 +29,13 @@ describe.each(SHAPES)('%s outline', shape => {
   it('stays the same between renders', () => expect(outline(shape, 200, 90, 'a').d).toBe(outline(shape, 200, 90, 'a').d))
 })
 
+it('draws the circle shape as a true circle, whatever the text', () => {
+  for (const [w, h] of [[340, 24], [90, 90], [120, 700]] as const) {
+    const far = outline('circle', w, h, 'c').polygon.map(([x, y]) => Math.hypot(x - w / 2, y - h / 2))
+    expect(Math.max(...far) - Math.min(...far)).toBeLessThan(0.01)
+  }
+})
+
 describe.each(SHAPES)('marker pen round a %s bubble', shape => {
   it.each([7, 13, 21])('with a pen %i wide never touches the text, and its ends cross', pen => {
     for (let w = 40; w <= 460; w += 60) for (let h = 24; h <= 1600; h = Math.ceil(h * 1.5)) for (const id of ['a', 'bubble', 'z9']) {

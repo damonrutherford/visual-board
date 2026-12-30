@@ -155,6 +155,7 @@ export function createEditor(element: HTMLElement, id: string, body: Y.XmlFragme
         'Alt-Shift-ArrowDown': () => { session.act(d => m.moveBy(d, id, 1)); return true },
         'Mod-Enter': () => { const f = here(); if (f?.item.type === 'task') session.act((d, me) => m.setDone(d, me, id, !f.item.done)); return true },
         'Mod-.': () => { hooks.onMenu(id); return true },
+        'Mod-d': () => { c.duplicate([id]); return true },
         'Mod-k': () => { hooks.onLink(); return true },
         'Alt-F10': () => { hooks.onFormat(); return true },
         'Mod-z': () => undo(false),

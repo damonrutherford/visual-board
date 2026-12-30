@@ -82,3 +82,10 @@ PRODUCT_BRIEF.md edition 2 contains these and the smaller rules approved with th
 - The Style panel offers Both, Outline only and Background only. Colouring one part leaves the other exactly as it looked. White is offered for the background.
 - A background is stored only when it differs from the outline, so bubbles coloured earlier look the same.
 - "Keep bubbles of the same colour together" goes by the background, because that is the colour people see most. A white bubble goes by its outline.
+
+## 30 December 2026: circles, duplicating lines and removing arrows
+
+- **Asked for by Damon:** a circular shape, no copying to the bubble a line comes from, duplicating within a bubble, and a way to find how to remove an arrow.
+- Circle is always a true circle that holds all the text, so a long list makes a very large one. It does not turn into an oval.
+- "Copy to…" lists other bubbles only. **Duplicate** (Ctrl or ⌘ + D) repeats a line, with what is under it, straight below, in one undo. Copies of tasks start unticked, as with "Copy to…".
+- Arrows can be removed from the bar beside a selected bubble as well as from the arrow. With one bubble selected this covers every arrow touching it, and with several only the arrows between them.

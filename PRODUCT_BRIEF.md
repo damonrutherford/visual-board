@@ -26,7 +26,7 @@ Let people change how a bubble looks, from plain to playful. A new bubble uses t
 
 | Option | Choices |
 | --- | --- |
-| Shape | Rounded, hand-drawn, cloud, burst, sticky note, speech bubble |
+| Shape | Rounded, circle, hand-drawn, cloud, burst, sticky note, speech bubble |
 | Colour | The category's, or one from a palette: Pastel, Fluoro, Bold, Earthy, Ocean or Greyscale |
 | Outline | Solid, dashed, double, thick, and a marker pen in three widths whose ends cross |
 | Fill | Plain, tinted, dots, stripes |
@@ -80,7 +80,7 @@ Bubbles never overlap. A dropped bubble slides to the nearest free space, and a 
 
 Multi-select and move bubbles together, preserving offsets. Offer group and ungroup for repeated moves. Treat groups as movement aids only. No named areas, coloured containers or nested boards. If a group contains pinned members, explain the constraint before moving.
 
-Copy a line, with its sub-items, to one or several bubbles or sections from the line menu. Copied tasks start unticked.
+Copy a line, with its sub-items, to one or several other bubbles or their sections from the line menu. Duplicate repeats a line within its own bubble. Copied tasks start unticked.
 
 Start connectors as one-way arrows. Allow reversing direction, changing to a plain line or double-headed arrow and changing line style. Keep endpoints attached as bubbles move or resize. An arrow conveys a relationship only. It creates no scheduling constraint.
 

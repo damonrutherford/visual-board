@@ -5,7 +5,7 @@ import { addDays, formatDay, isDay, tidyDates } from '../../shared/dates'
 import { safeHref, textOf } from '../../shared/richtext'
 import { TEXT_COLOURS } from '../../shared/styles'
 import { useStore } from '../store'
-import { Icon, notify } from '../ui/bits'
+import { Icon, notify, notifyUndo } from '../ui/bits'
 import type { CanvasController } from './canvas'
 import { describe, route } from './Links'
 
@@ -32,6 +32,14 @@ export function BubbleBar({ c, onStyle, onDelete }: { c: CanvasController; onSty
   const lines = useStore(c.lines)
   const ref = useRef<HTMLDivElement>(null)
   const linking = useStore(c.linking)
+  const board = useStore(c.session.board)
+  // With one bubble selected, every arrow touching it. With several, only the arrows between them.
+  const arrows = board.links.filter(l => (selected.size === 1 ? selected.has(l.from) || selected.has(l.to) : selected.has(l.from) && selected.has(l.to)))
+  const unlink = () => {
+    c.session.act(doc => arrows.forEach(l => m.deleteLink(doc, l.id)))
+    c.focusSelection()
+    notifyUndo(arrows.length === 1 ? 'Arrow removed.' : `${arrows.length} arrows removed.`, c.session.undoLater())
+  }
   const show = selected.size > 0 && !editing && !lines.size && !linking
   useBeside(ref, () => {
     const boxes = [...selected].flatMap(id => c.boxes.get(id) ?? [])
@@ -46,6 +54,7 @@ export function BubbleBar({ c, onStyle, onDelete }: { c: CanvasController; onSty
       {selected.size === 1 && <button type="button" onClick={() => c.edit(c.bubble([...selected][0]!)!.items[0]!.id)}>Edit</button>}
       <button type="button" onClick={onStyle}><Icon name="style" /> Style</button>
       {selected.size < 3 && <button type="button" onClick={() => c.startLink()}><Icon name="arrow" /> {selected.size === 2 ? 'Link these' : 'Link to…'}</button>}
+      {arrows.length > 0 && <button type="button" onClick={unlink}><Icon name="unlink" /> {arrows.length === 1 ? 'Remove arrow' : `Remove ${arrows.length} arrows`}</button>}
       <button type="button" onClick={onDelete}><Icon name="bin" /> Delete{selected.size > 1 ? ` ${selected.size}` : ''}</button>
     </div>
   )
@@ -73,7 +82,7 @@ export function LinkBar({ c }: { c: CanvasController }) {
     <div ref={ref} className="bar link-bar" role="toolbar" aria-label={describe(c, link)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); leave() } }}>
       {kind('arrow', 'One-way arrow')}{kind('both', 'Two-way arrow')}{kind('line', 'Plain line')}
       {link.kind === 'arrow' && <button type="button" onClick={() => c.session.act(doc => m.reverseLink(doc, link.id))}><Icon name="swap" /> Reverse</button>}
-      <button type="button" onClick={() => { c.session.act(doc => m.deleteLink(doc, link.id)); c.root?.focus({ preventScroll: true }) }}><Icon name="bin" /> Delete arrow</button>
+      <button type="button" onClick={() => { c.session.act(doc => m.deleteLink(doc, link.id)); c.root?.focus({ preventScroll: true }) }}><Icon name="bin" /> Remove arrow</button>
     </div>
   )
 }
@@ -205,6 +214,7 @@ export function LineMenu({ c, id, onClose, onCopy, onDate }: { c: CanvasControll
     }}>
       <div role="group" aria-label="Type"><p>Type</p>{m.ITEM_TYPES.map(t => radio(names[t], item.type === t, doc => m.setType(doc, id, t)))}</div>
       <div role="group" aria-label="Line"><p>{item.kind === 'heading' ? 'Bubble' : 'Line'}</p>
+        {item.kind !== 'heading' && entry('Duplicate', () => { onClose(); c.lines.set(new Set()); c.duplicate([id]) }, 'Ctrl D')}
         {entry('Copy to…', onCopy)}
         {entry(hasDate ? 'Change date…' : 'Add a date…', () => onDate(hasDate ? 0 : -1))}
       </div>

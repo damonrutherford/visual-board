@@ -164,6 +164,18 @@ describe('copying lines', () => {
     undo.undo()
     expect(show(doc, b)).toEqual(['Other', 'first', '#Later', '>old'])
   })
+  it('duplicates lines in place, with what is under them, in one undo', () => {
+    const { doc, bubble, b } = two()
+    const undo = undoFor(doc)
+    const [made] = m.duplicateLines(doc, me, [id(doc, 'Call Priya')])
+    expect(show(doc, bubble)).toEqual(['Title', '#Task list', '>Call Priya', '>>about hours', '>Call Priya', '>>about hours'])
+    expect(m.itemsIn(doc, bubble).find(i => i.id === made)).toMatchObject({ type: 'task', done: null })
+    undo.undo(); expect(show(doc, bubble)).toHaveLength(4)
+    // Chosen together, a line and its section are copied once, before whatever comes next.
+    m.duplicateLines(doc, me, [id(doc, 'first')]); expect(show(doc, b)).toEqual(['Other', 'first', 'first', '#Later', '>old'])
+    m.duplicateLines(doc, me, [id(doc, 'Later'), id(doc, 'old')]); expect(show(doc, b)).toEqual(['Other', 'first', 'first', '#Later', '>old', '#Later', '>old'])
+    expect(m.duplicateLines(doc, me, [m.itemsIn(doc, b)[0]!.id])).toEqual([])
+  })
   it('copies sections and whole bubbles without nesting sections', () => {
     const { doc, bubble, b } = two()
     m.copyLine(doc, me, id(doc, 'Later'), [{ bubble, section: id(doc, 'Task list') }])

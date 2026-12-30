@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as m from '../../shared/model'
 import { keyName, type Action, type Shortcuts } from '../../shared/shortcuts'
-import { groupColour, MARKER_WIDTHS, paint, type Colours } from '../../shared/styles'
+import { groupColour, isTraced, MARKER_WIDTHS, paint, type Colours } from '../../shared/styles'
 import { Icon, notify } from '../ui/bits'
 import { useStore } from '../store'
 import type { CanvasController } from './canvas'
@@ -196,7 +196,8 @@ export function Canvas({ c, hooks, shortcuts, onAction, onDelete }: { c: CanvasC
     }
     const picked = pickedItems()
     if (picked.length) {
-      if (key === 'escape') { done(); c.edit(picked[0]!.id) }
+      if (mod && key === 'd') { done(); c.duplicate(picked.map(i => i.id)) }
+      else if (key === 'escape') { done(); c.edit(picked[0]!.id) }
       else if (key === 'delete' || key === 'backspace') { done(); removeLines() }
       else if (key === 'tab') { done(); c.session.act(doc => { for (const i of e.shiftKey ? [...picked].reverse() : picked) (e.shiftKey ? m.outdent : m.indent)(doc, i.id) }) }
       else if (e.shiftKey && (key === 'arrowdown' || key === 'arrowup')) {
@@ -270,7 +271,8 @@ function BubbleView({ bubble, z, on, c, name }: { bubble: m.Bubble; z: number; o
         {on && (pen ? <path data-loop className="halo" strokeLinecap="round" style={{ strokeWidth: pen + 10 }} /> : <path data-ring className="halo" />)}
         <path data-ring fill={fill} stroke={pen ? 'none' : ink} strokeWidth={style.outline === 'double' ? 7 : thick} strokeDasharray={style.outline === 'dashed' ? '10 7' : undefined} strokeLinejoin="round" />
         {style.outline === 'double' && <path data-ring fill="none" stroke={fill} strokeWidth="2.6" strokeLinejoin="round" pointerEvents="none" />}
-        {pen && <path data-loop fill={style.shape === 'rounded' || style.shape === 'drawn' ? fill : 'none'} stroke={ink} strokeWidth={pen} strokeLinecap="round" strokeLinejoin="round" />}
+        {pen && isTraced(style.shape) && <path data-inner fill={fill} />}
+        {pen && <path data-loop fill="none" stroke={ink} strokeWidth={pen} strokeLinecap="round" strokeLinejoin="round" />}
       </svg>
       {category && <span className="tag" style={{ color: tag, borderColor: tag }}>{name[category]}</span>}
       {style.sticker && <span className="sticker" aria-hidden="true">{style.sticker}</span>}

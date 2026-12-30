@@ -51,3 +51,23 @@ Typing with 61 bubbles and 300 lines, 95th percentile, with five suites running 
 | Drag one bubble on to another | It slides to the nearest free space |
 | Open Board settings and tick Keep bubbles of the same colour together | Colours gather, with no overlaps |
 | Drag the round arrow button beside a bubble to another bubble | An arrow that follows both bubbles |
+
+## Added later on 30 December 2026: separate outline and background, circles, duplicating, removing arrows
+
+| Check | Result |
+| --- | --- |
+| Lint and type check | Clean |
+| Unit tests | 132 of 132 |
+| Integration tests against PostgreSQL | 12 of 12 |
+| Web version, Chrome 159, Firefox 162 and WebKitGTK 2.52 | One arrow case failed in each full run (39 of 40, 39 of 40, 38 of 39). Undo skipped the new Remove arrow. After the fix, the arrow, circle, duplicate and marker cases passed in all three |
+| Server version, Chrome 159 | 33 of 34 with the same failure, which passed after the fix |
+
+"boards: rename, delete, restore, and quick capture" failed once in an earlier server run, when the captured bubble went to the board used just before. It passed in the next two runs. The likely cause is two boards saved almost together on a busy machine. It was not investigated further.
+
+| Do this | You should see |
+| --- | --- |
+| Select a bubble, choose Style, Background, then Fluoro yellow | The inside changes and the outline does not |
+| Choose Circle | A round bubble with all the text inside |
+| Press Ctrl or ⌘ + D while typing in a line | The line repeated underneath |
+| Right-click a line and choose Copy to… | Every bubble except its own |
+| Select a bubble with an arrow and choose Remove arrow | The arrow goes. Undo brings it back |

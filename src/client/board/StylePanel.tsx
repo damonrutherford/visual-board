@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { Icon, notifyUndo } from '../ui/bits'
 import type { CanvasController, Look } from './canvas'
 
-const SHAPE_NAMES = { rounded: 'Rounded', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
+const SHAPE_NAMES = { rounded: 'Rounded', circle: 'Circle', drawn: 'Hand-drawn', cloud: 'Cloud', burst: 'Burst', note: 'Sticky note', speech: 'Speech bubble' }
 const PART_NAMES = { both: 'Both', outline: 'Outline', background: 'Background' }
 const OUTLINE_NAMES = { solid: 'Solid', dashed: 'Dashed', double: 'Double', thick: 'Thick', 'marker-fine': 'Fine marker pen', marker: 'Marker pen', 'marker-wide': 'Wide marker pen' }
 const FONT_NAMES = { plain: 'Plain', serif: 'Serif', rounded: 'Friendly', hand: 'Handwritten' }

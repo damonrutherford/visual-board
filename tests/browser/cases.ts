@@ -114,7 +114,7 @@ export const cases: Case[] = [
     await p.press('One bubble'); await p.press('Add'); await p.until('40 lines', async () => (await p.lines())[0]?.length === 40); await sleep(200)
     await p.type('s'); await p.until('styles', () => p.has('Cloud'))
     let checks = 0
-    for (const shape of ['Rounded', 'Hand-drawn', 'Cloud', 'Burst', 'Sticky note', 'Speech bubble']) for (const size of ['Small text', 'Medium text', 'Large text']) {
+    for (const shape of ['Rounded', 'Circle', 'Hand-drawn', 'Cloud', 'Burst', 'Sticky note', 'Speech bubble']) for (const size of ['Small text', 'Medium text', 'Large text']) {
       await p.press(shape); await p.press(size); await p.press(checks % 2 ? 'Centre' : 'Align left'); await p.js(`document.activeElement.blur()`); await sleep(120)
       const bad = await outside(p); checks++
       ok(`${shape}, ${size}: outside the outline: ${bad.slice(0, 4).join('; ')}`, !bad.length)
@@ -255,12 +255,29 @@ cases.push(
     await p.paste('# Monday\n- [x] Water plants\n  - Back garden\n# Tuesday\n- Shop\n# Wednesday\n## Evening\n- Cook'); await p.press('Several bubbles'); await p.press('Add')
     await p.until('three bubbles', async () => (await p.board()).length === 3); await sleep(200)
     const l = await p.line('Water plants'); await p.click(l.x + 5, l.y + l.h / 2); await p.chord(Key.CONTROL, '.'); await p.press('Copy to…')
-    await p.until('the list', () => p.has('Tuesday')); await p.press('Tuesday'); await p.press('Evening'); await p.press('Copy to 2 places'); await sleep(200)
+    await p.until('the list', () => p.has('Tuesday')); ok('Its own bubble is not offered', !(await p.js<string>(`return document.querySelector('.copy-list').innerText`)).includes('Monday')); await p.press('Tuesday'); await p.press('Evening'); await p.press('Copy to 2 places'); await sleep(200)
     const lines = async () => (await p.lines()).sort((a, b) => (a[0]! < b[0]! ? -1 : 1))
     const want = [['Monday', '[x]Water plants', '>•Back garden'], ['Tuesday', '•Shop', '[ ]Water plants', '>•Back garden'], ['Wednesday', '#Evening', '>•Cook', '>[ ]Water plants', '>>•Back garden']]
     const got = await lines(); same('Copied', got, want)
     same('Nothing should overlap after the bubbles grow', overlapping(await p.board()), [])
     await p.reload(); same('After a reload', await lines(), want)
+  }],
+  ['duplicate: a line repeats below itself by menu and by key, several lines repeat together, and undo removes them', async ({ p }) => {
+    await p.paste('# Jobs\n- [x] Water\n  - Back\n- Shop'); await p.press('One bubble'); await p.press('Add'); await p.until('the bubble', async () => (await p.lines())[0]?.length === 4); await sleep(200)
+    const lines = async () => (await p.lines())[0]!, start = await lines()
+    const at = async (t: string) => { const l = await p.line(t); await p.click(l.x + 5, l.y + l.h / 2) }
+    await at('Water'); await p.chord(Key.CONTROL, '.'); await p.press('Duplicate'); await sleep(100)
+    same('By menu', await lines(), ['Jobs', '[x]Water', '>•Back', '[ ]Water', '>•Back', '•Shop'])
+    await p.type('!'); await sleep(80); same('The copy is ready to change', (await lines())[3], '[ ]Water!'); await p.press('Undo'); await p.press('Undo'); await sleep(80); same('Undone', await lines(), start)
+    await at('Shop'); await p.chord(Key.CONTROL, 'd'); await sleep(100); same('By key', await lines(), [...start, '•Shop'])
+    await p.chord(Key.SHIFT, Key.ARROW_UP); await sleep(60); await p.chord(Key.CONTROL, 'd'); await sleep(100); same('Two lines', await lines(), [...start, '•Shop', '•Shop', '•Shop'])
+    await p.reload(); same('After a reload', (await lines()).length, 7)
+  }],
+  ['circle: text stays inside a circle with any outline, and it survives a reload', async ({ p }) => {
+    await add(p, 'Plan'); await pick(p, 'Plan'); await p.type('s'); await p.press('Circle'); await p.press('Marker pen'); await p.js(`document.activeElement.blur()`); await sleep(100)
+    const size = () => p.js<number[]>(`const r = document.querySelector('.bubble path[data-ring]').getBBox(); return [Math.round(r.width), Math.round(r.height)]`)
+    const [w, h] = await size(); same('As wide as it is tall', w, h); same('Outside the outline', await outside(p), [])
+    await p.press('Close style panel'); await p.reload(); same('After a reload', await size(), [w, h])
   }],
   ['dates: any format becomes one format, warns by colour and words, and can be changed, ticked off and undone', async ({ p }) => {
     const now = today(), [y, mo, d] = now.split('-').map(Number) as [number, number, number], far = formatDay(addDays(now, 40)), soon = addDays(now, 2)
@@ -332,7 +349,13 @@ cases.push(
     await p.reload(); same('After a reload', await links(p), ['Line from Finish to Start'])
     await pick(p, 'Start'); await p.type(Key.DELETE); await p.press('Delete'); await sleep(100); same('Hidden with a deleted bubble', await links(p), []); await p.press('Undo'); await sleep(100); same('Back with it', await links(p), ['Line from Finish to Start'])
     const mid = await p.js<{ x: number; y: number }>(`const l = document.querySelector('[data-link] .stroke'), q = l.getPointAtLength(l.getTotalLength() / 2).matrixTransform(l.getScreenCTM()); return { x: q.x, y: q.y }`)
-    await p.click(mid.x, mid.y); await p.press('Delete arrow'); await sleep(80); same('Deleted', await links(p), []); await p.chord(Key.CONTROL, 'z'); await sleep(80); same('Undo', (await links(p)).length, 1)
+    await p.click(mid.x, mid.y); await p.press('Remove arrow'); await sleep(80); same('Deleted', await links(p), []); await p.chord(Key.CONTROL, 'z'); await sleep(80); same('Undo', (await links(p)).length, 1)
+  }],
+  ['arrows: removed from the bubble as well as from the arrow, with undo', async ({ p }) => {
+    await add(p, 'A1', 'B1', 'C1'); const link = async (a: string, b: string) => { await pick(p, a); await p.type('l'); await sleep(50); const t = await named(p, b); await p.click(...grab(t)); await sleep(100); await p.type(Key.ESCAPE) }
+    await link('A1', 'B1'); await link('A1', 'C1'); same('Made', (await links(p)).length, 2)
+    await pick(p, 'B1'); await p.press('Remove arrow'); await sleep(80); same('One removed', await links(p), ['Arrow from A1 to C1']); await p.chord(Key.CONTROL, 'z'); await sleep(80); same('Undone', (await links(p)).length, 2)
+    await pick(p, 'A1'); await p.press('Remove 2 arrows'); await sleep(80); same('Both removed', await links(p), []); await p.press('Undo'); await sleep(80); same('Both back', (await links(p)).length, 2)
   }],
   ['arrows: made, opened and deleted by keyboard alone', async ({ p }) => {
     await add(p, 'Upper', 'Lower'); await p.type(Key.ARROW_RIGHT); await sleep(60)

@@ -121,6 +121,7 @@ export class CanvasController {
     const pen = MARKER_WIDTHS[style.outline]
     const loop = pen ? markerLoop(style.shape, shape, w, h, id, pen) : null
     if (loop) for (const path of el.querySelectorAll('path[data-loop]')) path.setAttribute('d', loop.d)
+    if (loop) el.querySelector('path[data-inner]')?.setAttribute('d', loop.inner)
     const polygon = loop?.polygon ?? shape
     const edge = (pen ?? 0) / 2
     const xs = polygon.map(p => p[0])
@@ -132,7 +133,7 @@ export class CanvasController {
     const grip = el.querySelector<HTMLElement>('.grip')
     if (grip) grip.style.transform = `translate(${w / 2 - 22}px, ${top - 24}px)`
     const handle = el.querySelector<HTMLElement>('.handle')
-    if (handle) handle.style.transform = `translate(${left + box.w + 2}px, ${top + box.h - 26}px)`
+    if (handle) handle.style.transform = `translate(${style.shape === 'circle' ? left + box.w * 0.87 : left + box.w + 2}px, ${style.shape === 'circle' ? top + box.h * 0.87 : top + box.h - 26}px)`
     this.boxes.set(id, box)
     this.outlines.set(id, { points: polygon.map(p => [p[0] + bubble.x, p[1] + bubble.y]), edge })
   }
@@ -362,6 +363,13 @@ export class CanvasController {
     view.focus()
     editor.commands.setTextSelection(pos)
     this.revealCaret()
+  }
+  /** Repeats lines just below, in the same bubble, and moves to the copy. */
+  duplicate(ids: string[]) {
+    const lines = ids.length > 1 || this.lines.get().size > 0
+    const made = this.session.act((doc, me) => m.duplicateLines(doc, me, ids))
+    if (!made.length) { notify('A heading cannot be duplicated. Use Copy to… to put it in another bubble.'); return }
+    if (lines) { this.lines.set(new Set(made)); this.root?.focus({ preventScroll: true }) } else this.edit(made[0]!)
   }
   /** Called when a line gains focus by any route, such as a click. */
   editorFocused(id: string) {

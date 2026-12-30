@@ -1,4 +1,4 @@
-import type { Shape } from './styles'
+import { isTraced, type Shape } from './styles'
 
 export type Point = [number, number]
 export interface Outline {
@@ -64,6 +64,13 @@ export function outline(shape: Shape, w: number, h: number, id: string): Outline
     const polygon: Point[] = [[l, t], [r, t], [r, b - 18], [r - 18, b], [l, b]]
     return { d: `M${polygon.map(at).join('L')}Z`, polygon }
   }
+  if (shape === 'circle') {
+    // Always a true circle, just large enough to hold the corners of the text.
+    const r = Math.hypot(w / 2 + 10, h / 2 + 10)
+    const [x, y] = [w / 2, h / 2]
+    const polygon = Array.from({ length: 72 }, (_, i): Point => [x + r * Math.cos((i / 72) * TAU), y + r * Math.sin((i / 72) * TAU)])
+    return { d: `M${at([x - r, y])}a${fmt(r)} ${fmt(r)} 0 1 1 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 1 ${fmt(-2 * r)} 0Z`, polygon }
+  }
   if (shape === 'speech') {
     const [l, t, r, b, c] = [-PAD.x - 4, -PAD.y - 4, w + PAD.x + 4, h + PAD.y + 4, 18]
     const tail = Math.min(w * 0.35, 70)
@@ -111,14 +118,14 @@ const boundsOf = (points: Point[]) => {
  * A loop drawn round a shape with a marker pen. It does not close: the finish runs on past the start and crosses it.
  * The inner edge of the pen stays outside the text at every width.
  */
-export function markerLoop(shape: Shape, polygon: Point[], w: number, h: number, id: string, pen: number): Outline {
-  // Rounded shapes are traced. Anything with corners or points is circled from outside.
-  const traced = shape === 'rounded' || shape === 'drawn'
-  const b = traced ? { x: 0, y: 0, w, h } : boundsOf(polygon)
+export function markerLoop(shape: Shape, polygon: Point[], w: number, h: number, id: string, pen: number): Outline & { /** The area to fill, which ends where the pen crosses. */ inner: string } {
+  const traced = isTraced(shape)
+  const circle = shape === 'circle'
+  const b = traced && !circle ? { x: 0, y: 0, w, h } : boundsOf(polygon)
   const inset = traced ? 0 : 6
   const size = { w: Math.max(20, b.w - 2 * inset), h: Math.max(20, b.h - 2 * inset) }
   const stretch = Math.max(size.w / size.h, size.h / size.w)
-  const point = around(size.w, size.h, 3 + Math.min(5, Math.max(0, stretch - 1) * 0.8))
+  const point = circle ? (a: number): Point => [size.w / 2 * (1 + Math.cos(a)), size.h / 2 * (1 + Math.sin(a))] : around(size.w, size.h, 3 + Math.min(5, Math.max(0, stretch - 1) * 0.8))
   const seed = seedOf(id)
   const phase = (seed % 628) / 100
   // Measured along the line, so that the crossing looks the same on a wide bubble as on a tall one.
@@ -160,5 +167,6 @@ export function markerLoop(shape: Shape, polygon: Point[], w: number, h: number,
     const [p, q, r, s] = [points[Math.max(0, i - 1)]!, points[i]!, points[i + 1]!, points[Math.min(steps, i + 2)]!]
     d += `C${at([q[0] + (r[0] - p[0]) / 6, q[1] + (r[1] - p[1]) / 6])} ${at([r[0] - (s[0] - q[0]) / 6, r[1] - (s[1] - q[1]) / 6])} ${at(r)}`
   }
-  return { d, polygon: points }
+  const spare = Math.round((overlap / 2 / total) * steps)
+  return { d, polygon: points, inner: `M${points.slice(spare, steps + 1 - spare).map(at).join('L')}Z` }
 }
